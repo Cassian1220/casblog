@@ -10,7 +10,7 @@ ShowShareButtons: false
 comments: false
 ---
 
-我是卡西恩。
+我是 Cassian。
 
 这个博客记录我追求普世智慧的过程。
 
