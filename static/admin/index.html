@@ -53,6 +53,16 @@
   #gate.show{display:block}
   #editor{display:none}
   #editor.show{display:block}
+
+  /* 预览层 */
+  .pv-wrap{position:fixed;inset:0;z-index:60;background:var(--bg)}
+  .pv-frame{width:100%;height:100%;border:0;display:block}
+  .pv-close{
+    position:fixed;right:12px;top:12px;z-index:61;
+    background:rgba(0,0,0,.62);color:#fff;border:0;border-radius:20px;
+    padding:9px 15px;font:inherit;font-size:.85rem;cursor:pointer;
+    backdrop-filter:blur(4px);
+  }
 </style>
 </head>
 <body>
@@ -99,6 +109,7 @@
     <textarea id="body"></textarea>
     <div class="tools">
       <button id="imgBtn" type="button">插入图片</button>
+      <button id="previewBtn" type="button">预览</button>
       <button id="draftBtn" type="button">存为草稿</button>
     </div>
 
@@ -169,6 +180,7 @@
     $("coverName").textContent = "上传中…";
     coverUploading = true;
     readFile(f, function(dataUrl){
+      coverPreviewSrc = dataUrl;
       // 先用本地数据预览，不依赖站点构建；上传成功后只记录远程路径
       $("coverImg").src = dataUrl;
       $("coverThumb").style.display = "block";
@@ -189,6 +201,7 @@
   };
   $("coverClear").onclick = function(){
     coverPath = "";
+    coverPreviewSrc = "";
     $("coverThumb").style.display = "none";
   };
 
@@ -215,6 +228,131 @@
     ta.selectionStart = ta.selectionEnd = s + text.length;
     ta.focus();
   }
+
+  /* ───────── 预览：用站点真实样式在 iframe 里渲染 ───────── */
+  var siteCss = null;
+  var coverPreviewSrc = "";
+
+  function ensureCss(cb){
+    if (siteCss !== null) { cb(siteCss); return; }
+    fetch("/", { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(h){
+      var m = /href="([^"]*\/assets\/css\/stylesheet[^"]*\.css)"/.exec(h);
+      siteCss = m ? m[1] : "";
+      cb(siteCss);
+    }).catch(function(){ siteCss = ""; cb(""); });
+  }
+
+  function escHtml(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function mdInline(s){
+    s = escHtml(s);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img alt="$1" src="$2">');
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    return s;
+  }
+
+  function mdRender(src){
+    var lines = String(src).replace(/\r\n/g, "\n").split("\n");
+    var out = [], i = 0;
+    function isList(l){ return /^\s*([-*+]|\d+\.)\s+/.test(l); }
+    while (i < lines.length) {
+      var line = lines[i];
+      if (/^\s*$/.test(line)) { i++; continue; }
+
+      if (/^```/.test(line)) {
+        var buf = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        i++;
+        out.push("<pre><code>" + escHtml(buf.join("\n")) + "</code></pre>");
+        continue;
+      }
+
+      var h = /^(#{1,4})\s+(.*)$/.exec(line);
+      if (h) {
+        var lv = h[1].length;
+        out.push("<h" + lv + ">" + mdInline(h[2]) + "</h" + lv + ">");
+        i++; continue;
+      }
+
+      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+
+      if (/^\s*>/.test(line)) {
+        var q = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) {
+          q.push(lines[i].replace(/^\s*>\s?/, "")); i++;
+        }
+        out.push("<blockquote>" + mdRender(q.join("\n")) + "</blockquote>");
+        continue;
+      }
+
+      if (isList(line)) {
+        var ordered = /^\s*\d+\./.test(line), items = [];
+        while (i < lines.length && isList(lines[i])) {
+          items.push(lines[i].replace(/^\s*([-*+]|\d+\.)\s+/, "")); i++;
+        }
+        var tag = ordered ? "ol" : "ul";
+        out.push("<" + tag + ">" + items.map(function(t){
+          return "<li>" + mdInline(t) + "</li>";
+        }).join("") + "</" + tag + ">");
+        continue;
+      }
+
+      var p = [];
+      while (i < lines.length && !/^\s*$/.test(lines[i]) &&
+             !/^(#{1,4})\s/.test(lines[i]) && !/^```/.test(lines[i]) &&
+             !/^\s*>/.test(lines[i]) && !isList(lines[i])) {
+        p.push(lines[i]); i++;
+      }
+      out.push("<p>" + mdInline(p.join("<br>")) + "</p>");
+    }
+    return out.join("\n");
+  }
+
+  function buildPreview(title, bodyText, css){
+    var cover = coverPreviewSrc || coverPath;
+    var dateStr = $("date").value || "";
+    var html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      (css ? '<link rel="stylesheet" href="' + css + '">' : "") +
+      '<style>body{margin:0;background:var(--theme);color:var(--content,#1e1e1e);' +
+      'font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}' +
+      '.wrap{max-width:720px;margin:0 auto;padding:28px 14px 80px}' +
+      'h1{margin:0 0 6px;font-size:1.9rem;letter-spacing:.01em}' +
+      '.pv-meta{color:var(--secondary,#6c6c6c);font-size:.85rem;margin-bottom:22px}' +
+      'figure{margin:0 0 22px;padding:0}figure img{width:100%;border-radius:8px;display:block}' +
+      'img{max-width:100%}</style></head><body><div class="wrap">' +
+      '<h1>' + escHtml(title || "（无标题）") + "</h1>" +
+      '<div class="pv-meta">' + escHtml(dateStr) + "</div>" +
+      (cover ? '<figure><img src="' + cover + '" alt=""></figure>' : "") +
+      '<div class="post-content md-content">' + mdRender(bodyText) + "</div>" +
+      "</div></body></html>";
+    return html;
+  }
+
+  $("previewBtn").onclick = function(){
+    var title = $("title").value.trim();
+    var bodyText = $("body").value;
+    if (!title && !bodyText.trim()) { setMsg(msg, "先写点东西再预览", "err"); return; }
+    ensureCss(function(css){
+      var wrap = document.createElement("div");
+      wrap.className = "pv-wrap";
+      var closeBtn = document.createElement("button");
+      closeBtn.className = "pv-close";
+      closeBtn.type = "button";
+      closeBtn.textContent = "关闭预览";
+      var frame = document.createElement("iframe");
+      frame.className = "pv-frame";
+      frame.setAttribute("srcdoc", buildPreview(title, bodyText, css));
+      wrap.appendChild(frame);
+      wrap.appendChild(closeBtn);
+      document.body.appendChild(wrap);
+      closeBtn.onclick = function(){ wrap.parentNode.removeChild(wrap); };
+    });
+  };
 
   $("draftBtn").onclick = function(){
     isDraft = !isDraft;
