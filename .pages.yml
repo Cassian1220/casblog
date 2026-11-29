@@ -46,6 +46,10 @@ content:
         type: string
         list: true
 
+      - name: summary
+        label: 摘要（列表页显示，留空则自动截取正文）
+        type: text
+
       - name: cover
         label: 封面图
         type: object

@@ -1,6 +1,8 @@
 baseURL: "https://casblog.pages.dev/"
 title: "casblog"
 theme: "PaperMod"
+languageCode: "zh-cn"
+defaultContentLanguage: "zh-cn"
 locale: "zh-cn"
 enableRobotsTXT: true
 params:
