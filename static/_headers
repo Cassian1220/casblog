@@ -1,0 +1,15 @@
+# Cloudflare Pages 自定义响应头
+# 默认策略是 max-age=0, must-revalidate，导致每次进首页都要重新验证头像等图片
+
+/images/*
+  Cache-Control: public, max-age=604800
+
+# 文件名带构建哈希，可以长期缓存
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/js/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
