@@ -97,9 +97,12 @@ async function handlePublish(request, env) {
   const bodyText = String(body.body || "").trim();
   if (!bodyText) return json({ error: "正文不能为空" }, 400);
 
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : nowCN().date;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : nowCN().date;
+  const t = nowCN().time; // HHMM
+  // 带上发布时间，保证同一天发的多篇也能按先后排序
+  const dateValue = `${day}T${t.slice(0, 2)}:${t.slice(2, 4)}:00+08:00`;
   const slug = makeSlug(body.slug);
-  const fileName = `${date}-${slug}.md`;
+  const fileName = `${day}-${slug}.md`;
 
   const tags = Array.isArray(body.tags)
     ? body.tags.map((t) => String(t).trim()).filter(Boolean)
@@ -113,7 +116,7 @@ async function handlePublish(request, env) {
 
   const fm = ["---"];
   fm.push(`title: ${JSON.stringify(title)}`);
-  fm.push(`date: ${date}`);
+  fm.push(`date: ${dateValue}`);
   fm.push(`draft: ${draft ? "true" : "false"}`);
   if (tags.length) {
     fm.push("tags:");
@@ -138,7 +141,7 @@ async function handlePublish(request, env) {
   return json({
     ok: true,
     path: `content/posts/${fileName}`,
-    url: `https://casblog.pages.dev/posts/${date}-${slug}/`,
+    url: `https://casblog.pages.dev/posts/${day}-${slug}/`,
     draft,
   });
 }

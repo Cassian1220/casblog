@@ -91,7 +91,7 @@
       <span class="hint" id="coverName"></span>
     </div>
     <div class="thumb" id="coverThumb">
-      <img id="coverImg" alt="封面预览">
+      <img id="coverImg" alt="">
       <button class="clear" id="coverClear" type="button">移除封面</button>
     </div>
 
@@ -167,12 +167,15 @@
     if(!f) return;
     $("coverName").textContent = "上传中…";
     readFile(f, function(dataUrl){
+      // 先用本地数据预览，不依赖站点构建；上传成功后只记录远程路径
+      $("coverImg").src = dataUrl;
+      $("coverThumb").style.display = "block";
       upload(dataUrl, function(url){
         coverPath = url;
-        $("coverImg").src = url;
-        $("coverThumb").style.display = "block";
         $("coverName").textContent = "";
       }, function(err){
+        $("coverImg").src = "";
+        $("coverThumb").style.display = "none";
         $("coverName").textContent = "";
         setMsg(msg, err, "err");
       });
