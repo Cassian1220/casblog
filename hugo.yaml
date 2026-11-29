@@ -1,0 +1,27 @@
+baseURL: "https://example.com/"
+title: "casblog"
+theme: "PaperMod"
+locale: "zh-cn"
+enableRobotsTXT: true
+params:
+  ShowReadingTime: true
+  ShowShareButtons: true
+  ShowPostNavLinks: true
+  ShowBreadCrumbs: true
+  ShowCodeCopyButtons: true
+  defaultTheme: auto
+menu:
+  main:
+    - identifier: posts
+      name: 文章
+      url: /posts/
+      weight: 10
+    - identifier: about
+      name: 关于
+      url: /about/
+      weight: 20
+outputs:
+  home:
+    - HTML
+    - RSS
+    - JSON
