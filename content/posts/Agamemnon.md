@@ -5,7 +5,7 @@ draft: false
 tags:
   - 随笔
 cover:
-  image: /images/mx1qoijg-lu4jzrnu.jpg
+  image: /images/mx1qoijg-lu4jzrnu-min.jpg
 ---
 天气也会发脾气，就像今天。
 

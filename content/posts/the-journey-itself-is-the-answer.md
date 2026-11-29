@@ -4,7 +4,7 @@ date: 2026-11-29T16:37:00+08:00
 draft: false
 tags: ["沉思录"]
 cover:
-  image: "/images/cover1.jpg"
+  image: "/images/cover1-min.jpg"
   alt: "出发本身就是一种答案"
   relative: false
 ---
