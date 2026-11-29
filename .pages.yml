@@ -24,10 +24,41 @@ content:
       sort: date
       order: desc
     fields:
+      # 前两个是每次发文必填的，其余都可以留空
       - name: title
         label: 标题
         type: string
         required: true
+
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          media: images
+          format: markdown
+          switcher: true
+
+      - name: tags
+        label: 标签（可不填）
+        type: string
+        list: true
+
+      - name: cover
+        label: 封面图（可不填）
+        type: object
+        fields:
+          - name: image
+            label: 图片
+            type: image
+            options:
+              media: images
+          - name: alt
+            label: 图片说明
+            type: string
+
+      - name: summary
+        label: 摘要（可不填，留空自动截取正文）
+        type: text
 
       - name: date
         label: 发布日期
@@ -37,36 +68,6 @@ content:
           format: yyyy-MM-dd
 
       - name: draft
-        label: 草稿（勾选则不上线）
+        label: 存为草稿（勾上就不发布）
         type: boolean
         default: false
-
-      - name: tags
-        label: 标签
-        type: string
-        list: true
-
-      - name: summary
-        label: 摘要（列表页显示，留空则自动截取正文）
-        type: text
-
-      - name: cover
-        label: 封面图
-        type: object
-        fields:
-          - name: image
-            label: 图片
-            type: image
-            options:
-              media: images
-          - name: alt
-            label: 图片说明（无障碍用）
-            type: string
-
-      - name: body
-        label: 正文
-        type: rich-text
-        options:
-          media: images
-          format: markdown
-          switcher: true

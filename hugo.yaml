@@ -20,11 +20,13 @@ params:
     subtitle: "记录追求普世智慧的过程。"
     imageUrl: "/images/avatar.jpg"
     imageTitle: "Cassian"
-    imageWidth: 150
-    imageHeight: 150
+    imageWidth: 160
+    imageHeight: 160
     buttons:
       - name: 文章
         url: posts
+      - name: 标签
+        url: tags
       - name: 关于
         url: about
 
