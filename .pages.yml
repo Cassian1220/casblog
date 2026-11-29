@@ -1,0 +1,68 @@
+# Pages CMS 配置
+# 手机/浏览器端编辑博客用：https://app.pagescms.org
+# 上传的图片存进 static/images/，正文里写 /images/xxx.jpg 即可被 Hugo 直接服务
+
+media:
+  - name: images
+    label: 图片
+    input: static/images
+    output: /images
+    categories: [image]
+    rename: random
+
+content:
+  - name: posts
+    label: 文章
+    type: collection
+    path: content/posts
+    format: yaml-frontmatter
+    filename:
+      template: "{year}-{month}-{day}-{primary}.md"
+      field: create
+    view:
+      primary: title
+      sort: date
+      order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+
+      - name: draft
+        label: 草稿（勾选则不上线）
+        type: boolean
+        default: false
+
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+
+      - name: cover
+        label: 封面图
+        type: object
+        fields:
+          - name: image
+            label: 图片
+            type: image
+            options:
+              media: images
+          - name: alt
+            label: 图片说明（无障碍用）
+            type: string
+
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          media: images
+          format: markdown
+          switcher: true
