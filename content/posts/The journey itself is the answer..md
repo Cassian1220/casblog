@@ -3,6 +3,10 @@ title: "出发本身就是一种答案"
 date: 2026-11-29
 draft: false
 tags: ["沉思录"]
+cover:
+  image: "/images/cover1.jpg"
+  alt: "出发本身就是一种答案"
+  relative: false
 ---
 # 出发本身就是一种答案
 

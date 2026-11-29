@@ -11,6 +11,35 @@ params:
   ShowCodeCopyButtons: true
   author: cassian
   defaultTheme: auto
+
+  # 个人主页模式
+  profileMode:
+    enabled: true
+    title: "卡西恩"
+    subtitle: "记录追求普世智慧的过程。"
+    imageUrl: "/images/avatar.jpg"
+    imageTitle: "卡西恩"
+    imageWidth: 150
+    imageHeight: 150
+    buttons:
+      - name: 文章
+        url: posts
+      - name: 关于
+        url: about
+
+  # 社交图标
+  socialIcons:
+    - name: github
+      title: GitHub
+      url: "https://github.com/Cassian1220"
+    - name: rss
+      title: RSS
+      url: "index.xml"
+
+  # 封面图
+  cover:
+    hidden: false
+    hiddenInList: false
 menu:
   main:
     - identifier: posts
