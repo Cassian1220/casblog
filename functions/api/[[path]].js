@@ -146,6 +146,25 @@ async function handlePublish(request, env) {
   });
 }
 
+/** 取下一个可用编号：img-001.jpg、img-002.jpg…… */
+async function nextImageName(env, ext) {
+  const res = await fetch(
+    `https://api.github.com/repos/${env.GITHUB_REPO}/contents/static/images`,
+    { headers: ghHeaders(env) }
+  );
+  if (!res.ok) throw new Error("无法读取图片目录");
+  const list = await res.json();
+  let max = 0;
+  for (const item of list) {
+    const m = /^img-(\d+)\./i.exec(item.name || "");
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > max) max = n;
+    }
+  }
+  return `img-${String(max + 1).padStart(3, "0")}.${ext}`;
+}
+
 async function handleUpload(request, env) {
   const auth = await checkAuth(request, env);
   if (!auth.ok) return auth.res;
@@ -171,8 +190,13 @@ async function handleUpload(request, env) {
     return json({ error: "图片太大了，先在相册里压一下再传" }, 413);
   }
 
-  const rand = Math.random().toString(36).slice(2, 10);
-  const name = `${Date.now().toString(36)}-${rand}.${ext}`;
+  let name;
+  try {
+    name = await nextImageName(env, ext);
+  } catch (e) {
+    // 列目录失败就退回时间戳命名，别让上传整个失败
+    name = `img-${Date.now().toString(36)}.${ext}`;
+  }
 
   try {
     await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
