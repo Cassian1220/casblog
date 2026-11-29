@@ -15,10 +15,10 @@ params:
   # 个人主页模式
   profileMode:
     enabled: true
-    title: "卡西恩"
+    title: "Cassian"
     subtitle: "记录追求普世智慧的过程。"
     imageUrl: "/images/avatar.jpg"
-    imageTitle: "卡西恩"
+    imageTitle: "Cassian"
     imageWidth: 150
     imageHeight: 150
     buttons:
