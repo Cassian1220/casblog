@@ -9,6 +9,7 @@ params:
   ShowPostNavLinks: true
   ShowBreadCrumbs: true
   ShowCodeCopyButtons: true
+  author: cassian
   defaultTheme: auto
 menu:
   main:
