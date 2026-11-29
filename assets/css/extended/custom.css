@@ -65,6 +65,12 @@
     opacity: 1;
 }
 
+/* 主题默认给标签页的条目隐藏封面（.tag-entry .entry-cover{display:none}），
+   这里改回可见，和文章列表保持一致 */
+.tag-entry .entry-cover {
+    display: flex;
+}
+
 /* 小屏：按钮占满宽度、竖排，拇指更容易点中 */
 @media (max-width: 480px) {
     .profile .buttons {

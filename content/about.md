@@ -20,4 +20,3 @@ comments: false
 
 - 文章：[/posts/](/posts/)
 - 代码：[GitHub](https://github.com/Cassian1220)
-- 订阅：[RSS](/index.xml)
