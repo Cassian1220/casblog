@@ -116,6 +116,7 @@
   var pwd = localStorage.getItem(KEY) || "";
   var coverPath = "";
   var isDraft = false;
+  var coverUploading = false;
 
   var $ = function(id){ return document.getElementById(id); };
   var gate = $("gate"), editor = $("editor"), msg = $("msg");
@@ -166,14 +167,18 @@
     var f = this.files && this.files[0];
     if(!f) return;
     $("coverName").textContent = "上传中…";
+    coverUploading = true;
     readFile(f, function(dataUrl){
       // 先用本地数据预览，不依赖站点构建；上传成功后只记录远程路径
       $("coverImg").src = dataUrl;
       $("coverThumb").style.display = "block";
       upload(dataUrl, function(url){
         coverPath = url;
+        coverUploading = false;
         $("coverName").textContent = "";
       }, function(err){
+        coverPath = "";
+        coverUploading = false;
         $("coverImg").src = "";
         $("coverThumb").style.display = "none";
         $("coverName").textContent = "";
@@ -223,6 +228,7 @@
     var body = $("body").value.trim();
     if(!title){ setMsg(msg, "标题还没写", "err"); $("title").focus(); return; }
     if(!body){ setMsg(msg, "正文还没写", "err"); $("body").focus(); return; }
+    if(coverUploading){ setMsg(msg, "封面还在上传，等提示消失再点发布", "err"); return; }
 
     btn.disabled = true;
     setMsg(msg, "正在提交…", "");
