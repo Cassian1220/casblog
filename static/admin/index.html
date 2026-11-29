@@ -162,27 +162,6 @@
     reader.readAsDataURL(file);
   }
 
-  // 上传前在手机本地压一遍：长边 1600、JPEG 0.82，避免把几 MB 原图塞进仓库
-  function compress(dataUrl, maxSide, quality, cb){
-    var img = new Image();
-    img.onload = function(){
-      var w = img.width, h = img.height;
-      var scale = Math.min(1, maxSide / Math.max(w, h));
-      if (scale >= 1 && dataUrl.length < 600000) { cb(dataUrl); return; }
-      var canvas = document.createElement("canvas");
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
-      var ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      try { cb(canvas.toDataURL("image/jpeg", quality)); }
-      catch (e) { cb(dataUrl); }
-    };
-    img.onerror = function(){ cb(dataUrl); };
-    img.src = dataUrl;
-  }
-
   $("coverBtn").onclick = function(){ $("coverPick").click(); };
   $("coverPick").onchange = function(){
     var f = this.files && this.files[0];
@@ -190,22 +169,20 @@
     $("coverName").textContent = "上传中…";
     coverUploading = true;
     readFile(f, function(dataUrl){
-      compress(dataUrl, 1600, 0.82, function(small){
-        // 先用本地数据预览，不依赖站点构建；上传成功后只记录远程路径
-        $("coverImg").src = small;
-        $("coverThumb").style.display = "block";
-        upload(small, function(url){
-          coverPath = url;
-          coverUploading = false;
-          $("coverName").textContent = "";
-        }, function(err){
-          coverPath = "";
-          coverUploading = false;
-          $("coverImg").src = "";
-          $("coverThumb").style.display = "none";
-          $("coverName").textContent = "";
-          setMsg(msg, err, "err");
-        });
+      // 先用本地数据预览，不依赖站点构建；上传成功后只记录远程路径
+      $("coverImg").src = dataUrl;
+      $("coverThumb").style.display = "block";
+      upload(dataUrl, function(url){
+        coverPath = url;
+        coverUploading = false;
+        $("coverName").textContent = "";
+      }, function(err){
+        coverPath = "";
+        coverUploading = false;
+        $("coverImg").src = "";
+        $("coverThumb").style.display = "none";
+        $("coverName").textContent = "";
+        setMsg(msg, err, "err");
       });
     });
     this.value = "";
@@ -221,13 +198,11 @@
     if(!f) return;
     setMsg(msg, "上传中…", "");
     readFile(f, function(dataUrl){
-      compress(dataUrl, 1600, 0.82, function(small){
-        upload(small, function(url){
-          insertAtCursor("![](" + url + ")\n");
-          setMsg(msg, "图片已插入", "ok");
-        }, function(err){
-          setMsg(msg, err, "err");
-        });
+      upload(dataUrl, function(url){
+        insertAtCursor("![](" + url + ")\n");
+        setMsg(msg, "图片已插入", "ok");
+      }, function(err){
+        setMsg(msg, err, "err");
       });
     });
     this.value = "";
