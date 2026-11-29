@@ -1,4 +1,4 @@
-baseURL: "https://example.com/"
+baseURL: "https://casblog.pages.dev/"
 title: "casblog"
 theme: "PaperMod"
 locale: "zh-cn"
