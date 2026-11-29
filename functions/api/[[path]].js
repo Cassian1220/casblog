@@ -1,0 +1,194 @@
+/**
+ * casblog 发布接口（Cloudflare Pages Functions）
+ * 路由：/api/publish、/api/upload
+ * 环境变量在 Cloudflare Pages 项目里配：
+ *   GITHUB_TOKEN / GITHUB_REPO / ADMIN_PASSWORD / BRANCH
+ * 页面本体在 static/admin/index.html，访问 /admin/
+ */
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+
+function nowCN() {
+  const d = new Date(Date.now() + 8 * 3600 * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
+    time: `${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`,
+  };
+}
+
+function b64utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(bin);
+}
+
+function ghHeaders(env) {
+  return {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json",
+    "User-Agent": "casblog-publisher",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "content-type": "application/json",
+  };
+}
+
+async function checkAuth(request, env) {
+  if (!env.ADMIN_PASSWORD) {
+    return { ok: false, res: json({ error: "服务端没有设置 ADMIN_PASSWORD" }, 500) };
+  }
+  const pwd = request.headers.get("x-admin-password") || "";
+  if (pwd !== env.ADMIN_PASSWORD) {
+    await new Promise((r) => setTimeout(r, 800));
+    return { ok: false, res: json({ error: "密码不对" }, 401) };
+  }
+  return { ok: true };
+}
+
+async function putFile(env, path, base64Content, message) {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`;
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: ghHeaders(env),
+    body: JSON.stringify({
+      message,
+      content: base64Content,
+      branch: env.BRANCH || "main",
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data && data.message ? data.message : `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+function makeSlug(input) {
+  const raw = (input || "").trim().toLowerCase();
+  const s = raw
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return s || nowCN().time;
+}
+
+async function handlePublish(request, env) {
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) return auth.res;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: "请求格式不对" }, 400);
+  }
+
+  const title = String(body.title || "").trim();
+  if (!title) return json({ error: "标题不能为空" }, 400);
+
+  const bodyText = String(body.body || "").trim();
+  if (!bodyText) return json({ error: "正文不能为空" }, 400);
+
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : nowCN().date;
+  const slug = makeSlug(body.slug);
+  const fileName = `${date}-${slug}.md`;
+
+  const tags = Array.isArray(body.tags)
+    ? body.tags.map((t) => String(t).trim()).filter(Boolean)
+    : String(body.tags || "")
+        .split(/[,，\s]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+  const cover = String(body.cover || "").trim();
+  const draft = body.draft === true;
+
+  const fm = ["---"];
+  fm.push(`title: ${JSON.stringify(title)}`);
+  fm.push(`date: ${date}`);
+  fm.push(`draft: ${draft ? "true" : "false"}`);
+  if (tags.length) {
+    fm.push("tags:");
+    tags.forEach((t) => fm.push(`  - ${JSON.stringify(t)}`));
+  }
+  if (cover) {
+    fm.push("cover:");
+    fm.push(`  image: ${JSON.stringify(cover)}`);
+    fm.push(`  alt: ${JSON.stringify(title)}`);
+  }
+  fm.push("---");
+  fm.push("");
+
+  const fileContent = fm.join("\n") + "\n" + bodyText + "\n";
+
+  try {
+    await putFile(env, `content/posts/${fileName}`, b64utf8(fileContent), `发布文章：${title}`);
+  } catch (err) {
+    return json({ error: `提交失败：${err.message}` }, 502);
+  }
+
+  return json({
+    ok: true,
+    path: `content/posts/${fileName}`,
+    url: `https://casblog.pages.dev/posts/${date}-${slug}/`,
+    draft,
+  });
+}
+
+async function handleUpload(request, env) {
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) return auth.res;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: "请求格式不对" }, 400);
+  }
+
+  const dataUrl = String(body.dataUrl || "");
+  const m = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s);
+  if (!m) return json({ error: "只支持图片" }, 400);
+
+  const mime = m[1];
+  const base64 = m[2];
+  let ext = (mime.split("/")[1] || "jpg").toLowerCase();
+  if (ext === "jpeg") ext = "jpg";
+  if (ext === "svg+xml") return json({ error: "不支持 svg" }, 400);
+
+  if (base64.length > 11 * 1024 * 1024) {
+    return json({ error: "图片太大了，先在相册里压一下再传" }, 413);
+  }
+
+  const rand = Math.random().toString(36).slice(2, 10);
+  const name = `${Date.now().toString(36)}-${rand}.${ext}`;
+
+  try {
+    await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
+  } catch (err) {
+    return json({ error: `上传失败：${err.message}` }, 502);
+  }
+
+  return json({ ok: true, url: `/images/${name}` });
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+
+  if (request.method === "POST" && url.pathname === "/api/publish") {
+    return handlePublish(request, env);
+  }
+  if (request.method === "POST" && url.pathname === "/api/upload") {
+    return handleUpload(request, env);
+  }
+  return json({ error: "Not Found" }, 404);
+}
