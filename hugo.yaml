@@ -53,6 +53,10 @@ menu:
       name: 关于
       url: /about/
       weight: 20
+    - identifier: write
+      name: 写
+      url: /admin/
+      weight: 30
 outputs:
   home:
     - HTML

@@ -62,14 +62,14 @@
 
   <div id="gate" class="show">
     <label>密码</label>
-    <input id="pwd" type="password" autocomplete="current-password" placeholder="ADMIN_PASSWORD">
+    <input id="pwd" type="password" autocomplete="current-password">
     <button class="primary" id="gateBtn">进入</button>
     <div class="msg" id="gateMsg"></div>
   </div>
 
   <div id="editor">
     <label>标题</label>
-    <input id="title" placeholder="比如：阿伽门农">
+    <input id="title">
 
     <div class="row">
       <div>
@@ -78,12 +78,12 @@
       </div>
       <div>
         <label>URL 名称（英文，可留空）</label>
-        <input id="slug" placeholder="留空自动用时间" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input id="slug" autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
     </div>
 
     <label>标签（逗号分隔，可留空）</label>
-    <input id="tags" placeholder="随笔, 读书">
+    <input id="tags">
 
     <label>封面图（可留空）</label>
     <div class="tools">
@@ -96,7 +96,7 @@
     </div>
 
     <label>正文（Markdown）</label>
-    <textarea id="body" placeholder="直接从第一句写起，不用再写标题。"></textarea>
+    <textarea id="body"></textarea>
     <div class="tools">
       <button id="imgBtn" type="button">插入图片</button>
       <button id="draftBtn" type="button">存为草稿</button>
