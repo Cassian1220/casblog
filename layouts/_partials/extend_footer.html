@@ -1,0 +1,35 @@
+{{- /* 正文图片点击放大：纯原生实现，不依赖任何第三方库 */ -}}
+<script>
+    (function () {
+        if (!document.querySelector('.post-content')) return;
+        var imgs = document.querySelectorAll('.post-content img');
+        if (!imgs.length) return;
+
+        var box = document.createElement('div');
+        box.className = 'lb-overlay';
+        var big = document.createElement('img');
+        big.alt = '';
+        box.appendChild(big);
+        document.body.appendChild(box);
+
+        function close() {
+            box.classList.remove('open');
+            document.body.style.overflow = '';
+            big.removeAttribute('src');
+        }
+
+        box.addEventListener('click', close);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') close();
+        });
+
+        Array.prototype.forEach.call(imgs, function (img) {
+            img.addEventListener('click', function (e) {
+                e.preventDefault();
+                big.src = img.currentSrc || img.src;
+                box.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+    })();
+</script>

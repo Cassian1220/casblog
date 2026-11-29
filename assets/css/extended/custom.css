@@ -83,3 +83,104 @@
         width: 100%;
     }
 }
+
+/* ===========================================================
+   正文：中文排版
+   中文没有词间空格，字面比西文密，字号和行高都要放宽
+   =========================================================== */
+
+.post-content {
+    font-size: 17px;
+    line-height: 1.95;
+    letter-spacing: 0.01em;
+}
+
+.post-content p {
+    margin: 1.05em 0;
+}
+
+.post-content h1,
+.post-content h2,
+.post-content h3,
+.post-content h4 {
+    line-height: 1.45;
+    margin-top: 2.1em;
+    margin-bottom: 0.75em;
+}
+
+.post-content h1 {
+    font-size: 1.6em;
+}
+
+.post-content h2 {
+    font-size: 1.4em;
+}
+
+.post-content h3 {
+    font-size: 1.2em;
+}
+
+.post-content blockquote {
+    margin: 1.5em 0;
+    padding: 0.3em 1em;
+    border-left: 3px solid var(--tertiary);
+    color: var(--secondary);
+}
+
+.post-content blockquote p {
+    margin: 0.3em 0;
+}
+
+.post-content ul,
+.post-content ol {
+    padding-left: 1.5em;
+}
+
+.post-content li {
+    margin: 0.45em 0;
+}
+
+.post-content a {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: 1px;
+}
+
+.post-content img {
+    height: auto;
+    border-radius: var(--radius);
+    cursor: zoom-in;
+}
+
+.post-content hr {
+    margin: 2.4em 0;
+    border: none;
+    border-top: 1px solid var(--tertiary);
+}
+
+/* ===========================================================
+   图片点击放大
+   =========================================================== */
+
+.lb-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(0, 0, 0, 0.92);
+    cursor: zoom-out;
+}
+
+.lb-overlay.open {
+    display: flex;
+}
+
+.lb-overlay img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    touch-action: pinch-zoom;
+}
