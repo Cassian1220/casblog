@@ -62,6 +62,7 @@
   .recent-item{text-align:left;font-size:.85rem;padding:8px 10px;border-radius:7px;
     border:1px solid transparent;background:transparent;color:var(--fg)}
   .recent-item:hover{border-color:var(--line);background:var(--field)}
+  button.danger{color:var(--danger,#c0392b);border-color:var(--danger,#c0392b)}
 
   /* 预览层 */
   .pv-wrap{position:fixed;inset:0;z-index:60;background:var(--bg)}
@@ -89,6 +90,7 @@
   <div id="editor">
     <div class="recent-bar">
       <button id="recentBtn" type="button">最近发布</button>
+      <button id="deleteBtn" type="button" class="danger" style="display:none">删除这篇</button>
       <span class="hint" id="editHint"></span>
     </div>
     <div id="recentList" class="recent-list"></div>
@@ -434,7 +436,10 @@
     box.textContent = "读取中…";
     box.style.display = "flex";
     fetch("/api/list?kind=post", { headers: { "x-admin-password": pwd } })
-      .then(function(r){ return r.json(); })
+      .then(function(r){
+        if (r.status === 401) { authLost(); return { ok: false, error: "密码失效" }; }
+        return r.json();
+      })
       .then(function(j){
         if (!j || !j.ok) { box.textContent = (j && j.error) || "读取失败"; return; }
         box.innerHTML = "";
@@ -468,10 +473,42 @@
         editing = { path: j.path, sha: j.sha };
         $("send").textContent = "保存修改";
         $("editHint").textContent = "编辑中：" + j.path.split("/").pop();
+        $("deleteBtn").style.display = "inline-block";
         $("recentList").style.display = "none";
       })
       .catch(function(){ setMsg(msg, "网络错误", "err"); });
   }
+
+  function authLost(){
+    localStorage.removeItem(KEY);
+    pwd = "";
+    $("gate").className = "show";
+    $("editor").className = "";
+    setMsg("gateMsg", "密码已失效，请重新输入", "err");
+  }
+
+  $("deleteBtn").onclick = function(){
+    if (!editing) return;
+    if (!confirm("确定删除这一篇？线上会同步消失。")) return;
+    if (!confirm("最后确认：删除后只能从 git 历史找回，真的删？")) return;
+    fetch("/api/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-admin-password": pwd },
+      body: JSON.stringify({ path: editing.path, sha: editing.sha })
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if (j && j.ok) {
+        setMsg(msg, "已删除，1-2 分钟后线上消失", "ok");
+        editing = null;
+        $("send").textContent = "发布";
+        $("editHint").textContent = "";
+        $("deleteBtn").style.display = "none";
+        $("title").value = ""; $("body").value = ""; $("tags").value = "";
+        $("recentList").style.display = "none";
+      } else {
+        setMsg(msg, (j && j.error) || "删除失败", "err");
+      }
+    }).catch(function(){ setMsg(msg, "网络错误", "err"); });
+  };
 
   $("send").onclick = function(){
     var btn = this;
@@ -515,7 +552,7 @@
         $("title").value = ""; $("body").value = ""; $("tags").value = ""; $("slug").value = "";
         coverPath = ""; $("coverThumb").style.display = "none";
         $("coverImg").src = "";
-        if (j.edited) { editing = null; $("send").textContent = "发布"; $("editHint").textContent = ""; }
+        if (j.edited) { editing = null; $("send").textContent = "发布"; $("editHint").textContent = ""; $("deleteBtn").style.display = "none"; }
       } else {
         setMsg(msg, (j && j.error) || "提交失败", "err");
       }
