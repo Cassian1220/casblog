@@ -37,8 +37,10 @@ params:
     imageWidth: 160
     imageHeight: 160
     buttons:
-      - name: 标签
-        url: tags
+      - name: 文章
+        url: posts
+      - name: 说说
+        url: notes
       - name: 写作
         url: writing
 
@@ -73,6 +75,10 @@ menu:
       name: 关于
       url: /about/
       weight: 20
+    - identifier: tags
+      name: 标签
+      url: /tags/
+      weight: 30
 outputs:
   home:
     - HTML

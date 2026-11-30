@@ -458,6 +458,26 @@
     }
 }
 
+/* 顶部导航：悬停轻轻上浮，和首页按钮同一套手感 */
+#menu a {
+    display: inline-block;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+@media (hover: hover) {
+    #menu a:hover {
+        transform: translateY(-1px);
+    }
+
+    #menu a:hover span {
+        opacity: 0.75;
+    }
+}
+
+#menu li.active span {
+    font-weight: 600;
+}
+
 /* ===========================================================
    全站列表与内容页的轻动效
    原则：只做淡入和 1–4px 的位移，全部受 prefers-reduced-motion 控制
