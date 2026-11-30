@@ -249,6 +249,13 @@ function b64decodeUtf8(b64) {
 
 const SAFE_PATH = /^content\/(posts|notes)\/[A-Za-z0-9._-]+\.md$/;
 
+/** 只校验密码是否有效，供页面判断登录态 */
+async function handleAuth(request, env) {
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) return auth.res;
+  return json({ ok: true });
+}
+
 /** 列出最近发布的内容 */
 async function handleList(request, env) {
   const auth = await checkAuth(request, env);
@@ -408,6 +415,9 @@ export async function onRequest(context) {
   }
   if (request.method === "GET" && url.pathname === "/api/list") {
     return handleList(request, env);
+  }
+  if (request.method === "GET" && url.pathname === "/api/auth") {
+    return handleAuth(request, env);
   }
   if (request.method === "GET" && url.pathname === "/api/file") {
     return handleRead(request, env);

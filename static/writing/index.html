@@ -218,7 +218,21 @@
     showEditor();
   };
   $("pwd").addEventListener("keydown", function(e){ if (e.key === "Enter") $("gateBtn").click(); });
-  if (pwd) showEditor();
+  if (pwd) {
+    // 存着的密码要先问一次服务器，失效了就别装作登录成功
+    fetch("/api/auth", { headers: { "x-admin-password": pwd } })
+      .then(function(r){
+        if (r.ok) {
+          showEditor();
+        } else {
+          localStorage.removeItem(KEY);
+          pwd = "";
+          $("gate").className = "show";
+          setMsg("gateMsg", "密码已失效，请重新输入", "err");
+        }
+      })
+      .catch(function(){ showEditor(); });
+  }
 
   function authLost(){
     localStorage.removeItem(KEY);
