@@ -59,25 +59,17 @@ params:
     hiddenInList: false
 menu:
   main:
-    - identifier: posts
-      name: 文章
-      url: /posts/
-      weight: 10
-    - identifier: notes
-      name: 说说
-      url: /notes/
-      weight: 15
-    - identifier: gallery
-      name: 图库
-      url: /gallery/
-      weight: 19
-    - identifier: about
-      name: 关于
-      url: /about/
-      weight: 20
     - identifier: tags
       name: 标签
       url: /tags/
+      weight: 10
+    - identifier: gallery
+      name: 图库
+      url: /gallery/
+      weight: 20
+    - identifier: about
+      name: 关于
+      url: /about/
       weight: 30
 outputs:
   home:
