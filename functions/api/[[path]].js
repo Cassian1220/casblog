@@ -297,56 +297,30 @@ async function handleRead(request, env) {
 }
 
 /** 把新图记入 data/images.json，供图库页按月展示 */
-async function recordImage(env, name, day) {
-  const path = "data/images.json";
-  let list = [];
-  let sha = null;
+async function loadIndex(env) {
   try {
-    const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
+    const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/data/images.json`, {
       headers: ghHeaders(env),
     });
     if (res.ok) {
-      const data = await res.json();
-      sha = data.sha;
-      list = JSON.parse(b64decodeUtf8(data.content));
-      if (!Array.isArray(list)) list = [];
+      const d = await res.json();
+      const list = JSON.parse(b64decodeUtf8(d.content));
+      return { list: Array.isArray(list) ? list : [], sha: d.sha };
     }
   } catch (e) {
-    list = [];
+    // 索引读不到时按空处理，图片照常上传
   }
-  list = list.filter((x) => x && x.name !== name);
-  list.push({ name, date: day, month: day.slice(0, 7) });
-  list.sort((a, b) => ((a.date + a.name) < (b.date + b.name) ? 1 : -1));
-  await putFile(env, path, b64utf8(JSON.stringify(list, null, 2) + "\n"), `记录图片：${name}`, sha || undefined);
+  return { list: [], sha: null };
 }
 
-/** 删除一篇内容 */
-async function handleDelete(request, env) {
-  const auth = await checkAuth(request, env);
-  if (!auth.ok) return auth.res;
-
-  let body;
-  try {
-    body = await request.json();
-  } catch (e) {
-    return json({ error: "请求格式不对" }, 400);
-  }
-
-  const path = String(body.path || "");
-  const sha = String(body.sha || "");
-  if (!SAFE_PATH.test(path) || !sha) return json({ error: "参数不合法" }, 400);
-
-  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
-    method: "DELETE",
-    headers: ghHeaders(env),
-    body: JSON.stringify({ message: `删除：${path}`, sha, branch: env.BRANCH || "main" }),
-  });
-
-  if (!res.ok) {
-    const d = await res.json().catch(() => ({}));
-    return json({ error: `删除失败：${d.message || res.status}` }, 502);
-  }
-  return json({ ok: true });
+async function sha256Hex(b64) {
+  const bin = atob(String(b64).replace(/\n/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 async function handleUpload(request, env) {
@@ -364,33 +338,48 @@ async function handleUpload(request, env) {
   const m = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s);
   if (!m) return json({ error: "只支持图片" }, 400);
 
-  const mime = m[1];
-  const base64 = m[2];
-  let ext = (mime.split("/")[1] || "jpg").toLowerCase();
+  let ext = (m[1].split("/")[1] || "jpg").toLowerCase();
   if (ext === "jpeg") ext = "jpg";
   if (ext === "svg+xml") return json({ error: "不支持 svg" }, 400);
 
+  const base64 = m[2];
   if (base64.length > 11 * 1024 * 1024) {
     return json({ error: "图片太大了，先在相册里压一下再传" }, 413);
+  }
+
+  // 同一张图传过就复用，不再占一份空间
+  const hash = await sha256Hex(base64);
+  const idx = await loadIndex(env);
+  const hit = idx.list.find((x) => x && x.hash === hash);
+  if (hit) {
+    return json({ ok: true, url: `/images/${hit.name}`, reused: true });
   }
 
   let name;
   try {
     name = await nextImageName(env, ext);
   } catch (e) {
-    // 列目录失败就退回时间戳命名，别让上传整个失败
     name = `img-${Date.now().toString(36)}.${ext}`;
   }
 
-  // 并发上传可能撞同一个编号，撞了就重新取号再试
   let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
+
+      const day = nowCN().date;
+      idx.list = idx.list.filter((x) => x && x.name !== name);
+      idx.list.unshift({ name, date: day, month: day.slice(0, 7), hash });
       try {
-        await recordImage(env, name, nowCN().date);
+        await putFile(
+          env,
+          "data/images.json",
+          b64utf8(JSON.stringify(idx.list, null, 2) + "\n"),
+          `记录图片：${name}`,
+          idx.sha || undefined
+        );
       } catch (e) {
-        // 索引更新失败不影响图片本身
+        // 索引写失败不影响图片本身
       }
       return json({ ok: true, url: `/images/${name}` });
     } catch (err) {
