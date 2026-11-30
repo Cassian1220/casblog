@@ -4,17 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>写长文 · casblog</title>
+<title>编辑器已迁移</title>
 <style>
-  :root{--bg:#fff;--fg:#1e1e1e;--sub:#6c6c6c}
-  @media (prefers-color-scheme: dark){:root{--bg:#1d1e20;--fg:#dadadb;--sub:#9b9c9d}}
-  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;padding:60px 20px;text-align:center}
-  a{color:var(--sub)}
+  body{margin:0;background:#fff;color:#1e1e1e;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;padding:60px 20px;text-align:center}
+  @media (prefers-color-scheme: dark){body{background:#1d1e20;color:#dadadb}}
+  a{color:#6c6c6c}
 </style>
 </head>
 <body>
 <p>正在打开长文编辑器…</p>
-<p><a href="/admin/">没有跳转？点这里</a></p>
-<script>location.replace("/admin/");</script>
+<p><a id="l" href="/writing/?type=post">没有跳转？点这里</a></p>
+<script>
+(function(){
+  var p = new URLSearchParams(location.search);
+  var q = new URLSearchParams();
+  q.set("type", "post");
+  if (p.get("edit")) q.set("edit", p.get("edit"));
+  var url = "/writing/?" + q.toString();
+  document.getElementById("l").href = url;
+  location.replace(url);
+})();
+</script>
 </body>
 </html>
