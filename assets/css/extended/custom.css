@@ -277,11 +277,30 @@
 }
 
 .note-card {
+    position: relative;
     padding: 1.1rem 1.15rem;
     margin-bottom: 1rem;
     background: var(--entry);
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.note-card:hover {
+    border-color: var(--tertiary);
+}
+
+/* 整张卡片可点，图片区单独抬高一层以便点击放大 */
+.note-card-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+}
+
+.note-card .note-gallery {
+    position: relative;
+    z-index: 2;
 }
 
 .note-card:last-child {

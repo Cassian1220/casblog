@@ -21,7 +21,7 @@
             {{- end }}
         </div>
         {{- with .Title }}
-        <h2 class="note-title"><a href="{{ .Permalink }}">{{ . }}</a></h2>
+        <h2 class="note-title">{{ . }}</h2>
         {{- end }}
         {{- $content := .Content -}}
         {{- $imgs := findRE `<img[^>]*>` $content -}}
@@ -35,7 +35,7 @@
             {{- range . }}{{ . | safeHTML }}{{ end }}
         </div>
         {{- end }}
-        <a class="note-permalink" href="{{ .Permalink }}">#</a>
+        <a class="note-card-link" href="{{ .Permalink }}" aria-label="打开这条说说"></a>
     </article>
     {{- end }}
 </div>

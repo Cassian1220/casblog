@@ -127,8 +127,10 @@
       </div>
     </div>
 
-    <label>标签（逗号分隔，可留空）</label>
-    <input id="tags">
+    <div id="tagsField">
+      <label>标签（逗号分隔，可留空）</label>
+      <input id="tags">
+    </div>
 
     <label id="bodyLabel">内容</label>
     <textarea id="body"></textarea>
@@ -178,6 +180,7 @@
     $("tabNote").className = "tab" + (isPost ? "" : " active");
     $("tabPost").className = "tab" + (isPost ? " active" : "");
     $("postFields").style.display = isPost ? "block" : "none";
+    $("tagsField").style.display = isPost ? "block" : "none";
     $("previewBtn").style.display = isPost ? "inline-block" : "none";
     $("draftBtn").style.display = isPost ? "inline-block" : "none";
     $("titleLabel").textContent = isPost ? "标题" : "标题（可选）";
