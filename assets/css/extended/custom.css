@@ -186,6 +186,78 @@
 }
 
 /* ===========================================================
+   说说：时间线卡片
+   =========================================================== */
+
+.note-timeline {
+    max-width: var(--main-width);
+    margin: 0 auto;
+    padding-bottom: 2rem;
+}
+
+.note-card {
+    padding: 1.4rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.note-card:last-child {
+    border-bottom: none;
+}
+
+.note-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--secondary);
+}
+
+.note-tags {
+    opacity: 0.8;
+}
+
+.note-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+
+.note-title a {
+    text-decoration: none;
+}
+
+.note-body {
+    font-size: 0.95rem;
+    line-height: 1.85;
+}
+
+.note-body p {
+    margin: 0.6em 0;
+}
+
+.note-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    margin: 0.6rem 0;
+    cursor: zoom-in;
+}
+
+.note-permalink {
+    display: inline-block;
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--tertiary);
+    text-decoration: none;
+}
+
+.note-empty {
+    color: var(--secondary);
+}
+
+/* ===========================================================
    标签索引页：一排标签，点进去才看内容
    =========================================================== */
 

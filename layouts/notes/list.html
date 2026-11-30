@@ -1,0 +1,34 @@
+{{- /* 说说：时间线卡片流，按时间倒序 */ -}}
+{{- define "main" }}
+
+<header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- with .Content }}
+    <div class="post-description">{{ . }}</div>
+    {{- end }}
+</header>
+
+{{- $pages := .Pages.ByDate.Reverse }}
+{{- if $pages }}
+<div class="note-timeline">
+    {{- range $pages }}
+    <article class="note-card">
+        <div class="note-meta">
+            <time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
+            {{- with .Params.tags }}
+            <span class="note-tags">{{ delimit . " · " }}</span>
+            {{- end }}
+        </div>
+        {{- with .Title }}
+        <h2 class="note-title"><a href="{{ .Permalink }}">{{ . }}</a></h2>
+        {{- end }}
+        <div class="note-body md-content">{{ .Content }}</div>
+        <a class="note-permalink" href="{{ .Permalink }}">#</a>
+    </article>
+    {{- end }}
+</div>
+{{- else }}
+<p class="note-empty">还没有说说。</p>
+{{- end }}
+
+{{- end }}{{/* end main */}}

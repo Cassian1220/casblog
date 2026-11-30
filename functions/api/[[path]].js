@@ -91,26 +91,59 @@ async function handlePublish(request, env) {
     return json({ error: "请求格式不对" }, 400);
   }
 
-  const title = String(body.title || "").trim();
-  if (!title) return json({ error: "标题不能为空" }, 400);
-
+  const kind = body.kind === "note" ? "note" : "post";
   const bodyText = String(body.body || "").trim();
-  if (!bodyText) return json({ error: "正文不能为空" }, 400);
+  if (!bodyText) {
+    return json({ error: kind === "note" ? "内容不能为空" : "正文不能为空" }, 400);
+  }
 
   const day = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : nowCN().date;
   const t = nowCN().time; // HHMM
-  // 带上发布时间，保证同一天发的多篇也能按先后排序
-  const dateValue = `${day}T${t.slice(0, 2)}:${t.slice(2, 4)}:00+08:00`;
-  const slug = makeSlug(body.slug);
-  const fileName = `${day}-${slug}.md`;
+  const nowUtc = new Date(Date.now() + 8 * 3600 * 1000);
+  const sec = String(nowUtc.getUTCSeconds()).padStart(2, "0");
+  // 带上发布时间，保证同一天的条目也能按先后排序
+  const dateValue = `${day}T${t.slice(0, 2)}:${t.slice(2, 4)}:${sec}+08:00`;
 
   const tags = Array.isArray(body.tags)
-    ? body.tags.map((t) => String(t).trim()).filter(Boolean)
+    ? body.tags.map((x) => String(x).trim()).filter(Boolean)
     : String(body.tags || "")
         .split(/[,，\s]+/)
-        .map((t) => t.trim())
+        .map((x) => x.trim())
         .filter(Boolean);
 
+  const title = String(body.title || "").trim();
+
+  if (kind === "note") {
+    const stamp = `${day}-${t}${sec}`;
+    const fm = ["---", "type: note", `date: ${dateValue}`];
+    if (title) fm.push(`title: ${JSON.stringify(title)}`);
+    if (tags.length) {
+      fm.push("tags:");
+      tags.forEach((x) => fm.push(`  - ${JSON.stringify(x)}`));
+    }
+    fm.push("---", "");
+    try {
+      await putFile(
+        env,
+        `content/notes/${stamp}.md`,
+        b64utf8(fm.join("\n") + "\n" + bodyText + "\n"),
+        `发布说说：${day} ${t.slice(0, 2)}:${t.slice(2, 4)}`
+      );
+    } catch (err) {
+      return json({ error: `提交失败：${err.message}` }, 502);
+    }
+    return json({
+      ok: true,
+      kind: "note",
+      path: `content/notes/${stamp}.md`,
+      url: `https://casblog.cn/notes/${stamp}/`,
+    });
+  }
+
+  if (!title) return json({ error: "标题不能为空" }, 400);
+
+  const slug = makeSlug(body.slug);
+  const fileName = `${day}-${slug}.md`;
   const cover = String(body.cover || "").trim();
   const draft = body.draft === true;
 
@@ -120,7 +153,7 @@ async function handlePublish(request, env) {
   fm.push(`draft: ${draft ? "true" : "false"}`);
   if (tags.length) {
     fm.push("tags:");
-    tags.forEach((t) => fm.push(`  - ${JSON.stringify(t)}`));
+    tags.forEach((x) => fm.push(`  - ${JSON.stringify(x)}`));
   }
   if (cover) {
     fm.push("cover:");
@@ -140,6 +173,7 @@ async function handlePublish(request, env) {
 
   return json({
     ok: true,
+    kind: "post",
     path: `content/posts/${fileName}`,
     url: `https://casblog.cn/posts/${day}-${slug}/`,
     draft,

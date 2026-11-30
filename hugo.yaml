@@ -4,6 +4,7 @@ theme: "PaperMod"
 languageCode: "zh"
 defaultContentLanguage: "zh"
 enableRobotsTXT: true
+timeZone: "Asia/Shanghai"
 params:
   ShowReadingTime: true
   ShowShareButtons: true
@@ -41,7 +42,7 @@ params:
       - name: 标签
         url: tags
       - name: 写作
-        url: admin
+        url: writing
       - name: 关于
         url: about
 
@@ -64,6 +65,10 @@ menu:
       name: 文章
       url: /posts/
       weight: 10
+    - identifier: notes
+      name: 说说
+      url: /notes/
+      weight: 15
     - identifier: about
       name: 关于
       url: /about/

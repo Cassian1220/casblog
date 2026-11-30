@@ -1,8 +1,8 @@
 {{- /* 正文图片点击放大：纯原生实现，不依赖任何第三方库 */ -}}
 <script>
     (function () {
-        if (!document.querySelector('.post-content')) return;
-        var imgs = document.querySelectorAll('.post-content img');
+        if (!document.querySelector('.post-content') && !document.querySelector('.note-body')) return;
+        var imgs = document.querySelectorAll('.post-content img, .note-body img');
         if (!imgs.length) return;
 
         var box = document.createElement('div');

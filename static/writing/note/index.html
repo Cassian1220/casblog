@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>写说说 · casblog</title>
+<style>
+  :root{
+    --bg:#fff; --fg:#1e1e1e; --sub:#6c6c6c; --line:#e6e6e6;
+    --field:#f7f7f7; --accent:#1e1e1e; --accent-fg:#fff; --danger:#c0392b; --ok:#27ae60;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1d1e20; --fg:#dadadb; --sub:#9b9c9d; --line:#3a3a3d;
+           --field:#26272a; --accent:#dadadb; --accent-fg:#1d1e20; --danger:#e57373; --ok:#6fcf97; }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    padding:18px 14px calc(28px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:620px;margin:0 auto}
+  h1{font-size:1.25rem;margin:2px 0 2px}
+  .sub{color:var(--sub);font-size:.82rem;margin-bottom:18px}
+  .sub a{color:var(--sub)}
+  label{display:block;font-size:.85rem;color:var(--sub);margin:14px 0 6px}
+  input,textarea{
+    width:100%;background:var(--field);color:var(--fg);border:1px solid var(--line);
+    border-radius:10px;padding:12px;font:inherit;outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--sub)}
+  textarea{min-height:38vh;resize:vertical;line-height:1.85}
+  button{
+    font:inherit;border-radius:10px;border:1px solid var(--line);
+    background:var(--field);color:var(--fg);padding:11px 14px;cursor:pointer;
+  }
+  button.primary{width:100%;margin-top:20px;padding:15px;background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+  button:disabled{opacity:.55;cursor:default}
+  .tools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+  .tools button{font-size:.85rem;padding:8px 12px}
+  .hint{color:var(--sub);font-size:.8rem}
+  .msg{margin-top:14px;font-size:.9rem;min-height:1.4em;word-break:break-all}
+  .msg.err{color:var(--danger)}
+  .msg.ok{color:var(--ok)}
+  details.more{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  details.more summary{font-size:.85rem;color:var(--sub);cursor:pointer;list-style:none}
+  details.more summary::-webkit-details-marker{display:none}
+  #gate{display:none}
+  #gate.show{display:block}
+  #editor{display:none}
+  #editor.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>写说说</h1>
+  <div class="sub"><a href="/writing/">← 返回</a> · 记录当下</div>
+
+  <div id="gate" class="show">
+    <label>密码</label>
+    <input id="pwd" type="password" autocomplete="current-password">
+    <button class="primary" id="gateBtn">进入</button>
+    <div class="msg" id="gateMsg"></div>
+  </div>
+
+  <div id="editor">
+    <label>内容</label>
+    <textarea id="body"></textarea>
+    <div class="tools">
+      <button id="imgBtn" type="button">插入图片</button>
+      <span class="hint" id="hint"></span>
+    </div>
+
+    <details class="more">
+      <summary>更多（可选）</summary>
+      <label>标题</label>
+      <input id="title">
+      <label>标签（逗号分隔）</label>
+      <input id="tags">
+    </details>
+
+    <button class="primary" id="send">发布</button>
+    <div class="msg" id="msg"></div>
+    <div class="sub" id="timeHint" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<input type="file" id="filePick" accept="image/*" multiple style="display:none">
+
+<script>
+(function(){
+  var KEY = "casblog_pwd";
+  var pwd = localStorage.getItem(KEY) || "";
+  var uploading = 0;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var msg = $("msg");
+
+  function setMsg(el, text, kind){
+    if (typeof el === "string") el = $(el);
+    el.textContent = text || "";
+    el.className = "msg" + (kind ? " " + kind : "");
+  }
+
+  function showEditor(){
+    $("gate").className = "";
+    $("editor").className = "show";
+    $("timeHint").textContent = "发布时自动记录为当前时间（北京时间）";
+  }
+
+  $("gateBtn").onclick = function(){
+    var v = $("pwd").value.trim();
+    if (!v) { setMsg("gateMsg", "请输入密码", "err"); return; }
+    pwd = v;
+    localStorage.setItem(KEY, v);
+    showEditor();
+  };
+  $("pwd").addEventListener("keydown", function(e){ if (e.key === "Enter") $("gateBtn").click(); });
+  if (pwd) showEditor();
+
+  function upload(dataUrl, ok, fail){
+    fetch("/api/upload", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-admin-password": pwd },
+      body: JSON.stringify({ dataUrl: dataUrl })
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if (j && j.ok) ok(j.url); else fail((j && j.error) || "上传失败");
+    }).catch(function(){ fail("网络错误"); });
+  }
+
+  function compress(dataUrl, maxSide, quality, cb){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.width, h = img.height;
+      var scale = Math.min(1, maxSide / Math.max(w, h));
+      if (scale >= 1 && dataUrl.length < 600000) { cb(dataUrl); return; }
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      try { cb(canvas.toDataURL("image/jpeg", quality)); } catch(e) { cb(dataUrl); }
+    };
+    img.onerror = function(){ cb(dataUrl); };
+    img.src = dataUrl;
+  }
+
+  $("imgBtn").onclick = function(){ $("filePick").click(); };
+
+  $("filePick").onchange = function(){
+    var files = this.files;
+    if (!files || !files.length) return;
+    uploading += files.length;
+    setMsg(msg, "上传中…", "");
+    Array.prototype.forEach.call(files, function(f){
+      var reader = new FileReader();
+      reader.onload = function(){
+        compress(reader.result, 2048, 0.88, function(small){
+          upload(small, function(url){
+            var ta = $("body");
+            var s = ta.selectionStart, e = ta.selectionEnd;
+            var text = "![](" + url + ")\n";
+            ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+            ta.selectionStart = ta.selectionEnd = s + text.length;
+            uploading--;
+            if (uploading <= 0) setMsg(msg, "图片已插入", "ok");
+          }, function(err){
+            uploading--;
+            setMsg(msg, err, "err");
+          });
+        });
+      };
+      reader.readAsDataURL(f);
+    });
+    this.value = "";
+  };
+
+  $("send").onclick = function(){
+    var btn = this;
+    var body = $("body").value.trim();
+    if (!body) { setMsg(msg, "还没写内容", "err"); $("body").focus(); return; }
+    if (uploading > 0) { setMsg(msg, "图片还在上传，等一下", "err"); return; }
+
+    btn.disabled = true;
+    setMsg(msg, "正在发布…", "");
+
+    fetch("/api/publish", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-admin-password": pwd },
+      body: JSON.stringify({
+        kind: "note",
+        body: body,
+        title: $("title").value.trim(),
+        tags: $("tags").value
+      })
+    }).then(function(r){ return r.json(); }).then(function(j){
+      btn.disabled = false;
+      if (j && j.ok) {
+        setMsg(msg, "已发布，1-2 分钟后上线：" + j.url, "ok");
+        var a = document.createElement("a");
+        a.href = j.url; a.textContent = " 打开看看";
+        msg.appendChild(a);
+        $("body").value = ""; $("title").value = ""; $("tags").value = "";
+      } else {
+        setMsg(msg, (j && j.error) || "发布失败", "err");
+      }
+    }).catch(function(){
+      btn.disabled = false;
+      setMsg(msg, "网络错误", "err");
+    });
+  };
+})();
+</script>
+</body>
+</html>
