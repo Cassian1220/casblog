@@ -14,9 +14,22 @@
         </div>
     </header>
 
+    {{- $content := .Content -}}
+    {{- $imgs := findRE `<img[^>]*>` $content -}}
+    {{- $body := replaceRE `(?s)<p>\s*<img[^>]*>\s*</p>` "" $content -}}
+    {{- $body = strings.TrimSpace $body -}}
+
+    {{- if $body }}
     <div class="post-content md-content">
-        {{- .Content }}
+        {{- $body | safeHTML }}
     </div>
+    {{- end }}
+
+    {{- with $imgs }}
+    <div class="note-gallery">
+        {{- range . }}{{ . | safeHTML }}{{ end }}
+    </div>
+    {{- end }}
 
     <footer class="post-footer">
         <a href="{{ "/notes/" | relURL }}">← 全部说说</a>

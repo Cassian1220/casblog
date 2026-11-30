@@ -251,6 +251,36 @@
     cursor: zoom-in;
 }
 
+/* 说说多图：横向滑动 */
+.note-gallery {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+    padding-bottom: 0.4rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+.note-gallery img {
+    flex: 0 0 auto;
+    width: min(86%, 400px);
+    height: 300px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    scroll-snap-align: start;
+    cursor: zoom-in;
+}
+
+/* 只有一张图时不用滑动，照常铺开 */
+.note-gallery img:only-child {
+    width: 100%;
+    height: auto;
+    max-height: 460px;
+    object-fit: contain;
+}
+
 .note-permalink {
     display: inline-block;
     margin-top: 0.4rem;

@@ -22,7 +22,18 @@
         {{- with .Title }}
         <h2 class="note-title"><a href="{{ .Permalink }}">{{ . }}</a></h2>
         {{- end }}
-        <div class="note-body md-content">{{ .Content }}</div>
+        {{- $content := .Content -}}
+        {{- $imgs := findRE `<img[^>]*>` $content -}}
+        {{- $body := replaceRE `(?s)<p>\s*<img[^>]*>\s*</p>` "" $content -}}
+        {{- $body = strings.TrimSpace $body -}}
+        {{- if $body }}
+        <div class="note-body md-content">{{ $body | safeHTML }}</div>
+        {{- end }}
+        {{- with $imgs }}
+        <div class="note-gallery">
+            {{- range . }}{{ . | safeHTML }}{{ end }}
+        </div>
+        {{- end }}
         <a class="note-permalink" href="{{ .Permalink }}">#</a>
     </article>
     {{- end }}
