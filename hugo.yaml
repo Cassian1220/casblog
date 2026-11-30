@@ -12,6 +12,7 @@ params:
   ShowCodeCopyButtons: true
   author: cassian
   defaultTheme: auto
+  description: "记录追求普世智慧的过程。"
 
   # 顶部 logo：内联 SVG 用 currentColor，自动跟随亮/暗主题变色
   label:

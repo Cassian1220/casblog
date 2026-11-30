@@ -6,6 +6,7 @@ tags:
   - 随笔
 cover:
   image: /images/img-002.jpg
+  alt: "阿伽门农"
 ---
 天气也会发脾气，就像今天。
 
