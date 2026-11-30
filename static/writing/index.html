@@ -160,6 +160,7 @@
   var editDate = "";
   var coverPath = "";
   var coverPreviewSrc = "";
+  var coverUploading = false;
   var isDraft = false;
   var uploading = 0;
   var imageMap = {};      // 远程路径 → 本地 dataURL，供预览用
@@ -289,6 +290,7 @@
     if (!f) return;
     var self = this;
     $("coverName").textContent = "上传中…";
+    coverUploading = true;
     readFile(f, function(dataUrl){
       coverPreviewSrc = dataUrl;
       $("coverImg").src = dataUrl;
@@ -296,9 +298,11 @@
       compress(dataUrl, 2048, 0.88, function(small){
         upload(small, function(url){
           coverPath = url;
+          coverUploading = false;
           $("coverName").textContent = "";
         }, function(err){
           coverPath = "";
+          coverUploading = false;
           $("coverImg").src = "";
           $("coverThumb").style.display = "none";
           $("coverName").textContent = "";
@@ -602,6 +606,7 @@
     if (isPost && !title) { setMsg(msg, "标题还没写", "err"); $("title").focus(); return; }
     if (!body) { setMsg(msg, isPost ? "正文还没写" : "内容还没写", "err"); $("body").focus(); return; }
     if (uploading > 0) { setMsg(msg, "图片还在上传，等一下", "err"); return; }
+    if (coverUploading) { setMsg(msg, "封面还在上传，等提示消失再发", "err"); return; }
 
     btn.disabled = true;
     setMsg(msg, "正在提交…", "");
@@ -612,7 +617,7 @@
         path: editing.path,
         sha: editing.sha,
         title: title,
-        tags: $("tags").value,
+        tags: isPost ? $("tags").value : "",
         body: body,
         date: editDate
       };
@@ -635,7 +640,6 @@
       payload = {
         kind: "note",
         title: title,
-        tags: $("tags").value,
         body: body
       };
     }
