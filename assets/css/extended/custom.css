@@ -240,15 +240,10 @@
     margin: 0.6em 0;
 }
 
+/* 说说正文里的图统一由下方滑动区展示，这里隐藏避免重复
+   （图片常和文字在同一段落里，正则删不干净，只能用 CSS 藏） */
 .note-body img {
-    max-width: 100%;
-    max-height: 460px;
-    width: auto;
-    height: auto;
-    display: block;
-    margin: 0.6rem auto;
-    border-radius: var(--radius);
-    cursor: zoom-in;
+    display: none;
 }
 
 /* 说说多图：横向滑动 */

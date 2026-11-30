@@ -20,7 +20,7 @@
     {{- $body = strings.TrimSpace $body -}}
 
     {{- if $body }}
-    <div class="post-content md-content">
+    <div class="note-body md-content">
         {{- $body | safeHTML }}
     </div>
     {{- end }}
