@@ -184,3 +184,92 @@
     object-fit: contain;
     touch-action: pinch-zoom;
 }
+
+/* ===========================================================
+   首页「最近更新」
+   =========================================================== */
+
+/* 简介区不再强制占满一屏，让最近更新能进入首屏视野 */
+.main .profile {
+    min-height: calc(58vh);
+    padding: 3rem 1rem 1rem;
+}
+
+.recent-posts {
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto 3.5rem;
+    padding: 0 1rem;
+}
+
+.recent-heading {
+    margin: 0 0 0.5rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--secondary);
+}
+
+.recent-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recent-item {
+    border-bottom: 1px solid var(--border);
+}
+
+.recent-item:last-child {
+    border-bottom: none;
+}
+
+.recent-link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.recent-title {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    transition: color 0.15s ease;
+}
+
+.recent-link:hover .recent-title {
+    color: var(--secondary);
+}
+
+.recent-meta {
+    flex: 0 0 auto;
+    font-size: 0.74rem;
+    color: var(--secondary);
+    white-space: nowrap;
+}
+
+.recent-tags {
+    margin-left: 0.5rem;
+}
+
+@media (max-width: 480px) {
+    .main .profile {
+        min-height: calc(52vh);
+        padding: 2.4rem 1rem 0.8rem;
+    }
+
+    .recent-link {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+    }
+
+    .recent-meta {
+        white-space: normal;
+    }
+}
