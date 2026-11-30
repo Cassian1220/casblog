@@ -181,7 +181,7 @@
     $("tabPost").className = "tab" + (isPost ? " active" : "");
     $("postFields").style.display = isPost ? "block" : "none";
     $("tagsField").style.display = isPost ? "block" : "none";
-    $("previewBtn").style.display = isPost ? "inline-block" : "none";
+    $("previewBtn").style.display = "inline-block";
     $("draftBtn").style.display = isPost ? "inline-block" : "none";
     $("titleLabel").textContent = isPost ? "标题" : "标题（可选）";
     $("bodyLabel").textContent = isPost ? "正文（Markdown）" : "内容";
@@ -521,7 +521,10 @@
   }
 
   function buildPreview(title, bodyText, css){
-    var cover = coverPreviewSrc || coverPath;
+    var isPost = kind === "post";
+    var cover = isPost ? (coverPreviewSrc || coverPath) : "";
+    var meta = isPost ? ($("date").value || "") : "";
+    var head = title ? '<h1>' + escHtml(title) + "</h1>" : (isPost ? '<h1>（无标题）</h1>' : "");
     var html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       (css ? '<link rel="stylesheet" href="' + css + '">' : "") +
@@ -531,9 +534,9 @@
       'h1{margin:0 0 6px;font-size:1.9rem;letter-spacing:.01em}' +
       '.pv-meta{color:var(--secondary,#6c6c6c);font-size:.85rem;margin-bottom:22px}' +
       'figure{margin:0 0 22px;padding:0}figure img{width:100%;border-radius:8px;display:block}' +
-      'img{max-width:100%}</style></head><body><div class="wrap">' +
-      '<h1>' + escHtml(title || "（无标题）") + "</h1>" +
-      '<div class="pv-meta">' + escHtml($("date").value || "") + "</div>" +
+      'img{max-width:100%;height:auto;border-radius:8px}</style></head><body><div class="wrap">' +
+      head +
+      (meta ? '<div class="pv-meta">' + escHtml(meta) + "</div>" : "") +
       (cover ? '<figure><img src="' + cover + '" alt=""></figure>' : "") +
       '<div class="post-content md-content">' + mdRender(bodyText) + "</div>" +
       "</div></body></html>";
