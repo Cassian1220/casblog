@@ -459,6 +459,105 @@
 }
 
 /* ===========================================================
+   全站列表与内容页的轻动效
+   原则：只做淡入和 1–4px 的位移，全部受 prefers-reduced-motion 控制
+   =========================================================== */
+
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* 文章列表、说说：逐条浮现 */
+    .post-entry,
+    .note-card {
+        animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+
+    .post-entry:nth-of-type(1), .note-card:nth-of-type(1) { animation-delay: 0.02s; }
+    .post-entry:nth-of-type(2), .note-card:nth-of-type(2) { animation-delay: 0.07s; }
+    .post-entry:nth-of-type(3), .note-card:nth-of-type(3) { animation-delay: 0.12s; }
+    .post-entry:nth-of-type(4), .note-card:nth-of-type(4) { animation-delay: 0.17s; }
+    .post-entry:nth-of-type(5), .note-card:nth-of-type(5) { animation-delay: 0.22s; }
+    .post-entry:nth-of-type(6), .note-card:nth-of-type(6) { animation-delay: 0.27s; }
+    .post-entry:nth-of-type(7), .note-card:nth-of-type(7) { animation-delay: 0.32s; }
+    .post-entry:nth-of-type(8), .note-card:nth-of-type(8) { animation-delay: 0.37s; }
+
+    /* 第 9 条之后不再延迟，避免长列表越往后等越久 */
+    .post-entry:nth-of-type(n + 9),
+    .note-card:nth-of-type(n + 9) {
+        animation-delay: 0.37s;
+    }
+
+    /* 图库：网格逐张浮现，节奏比列表快一点 */
+    .gallery-item {
+        animation: fade-up 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+
+    .gallery-item:nth-of-type(1) { animation-delay: 0.02s; }
+    .gallery-item:nth-of-type(2) { animation-delay: 0.05s; }
+    .gallery-item:nth-of-type(3) { animation-delay: 0.08s; }
+    .gallery-item:nth-of-type(4) { animation-delay: 0.11s; }
+    .gallery-item:nth-of-type(5) { animation-delay: 0.14s; }
+    .gallery-item:nth-of-type(6) { animation-delay: 0.17s; }
+    .gallery-item:nth-of-type(7) { animation-delay: 0.20s; }
+    .gallery-item:nth-of-type(8) { animation-delay: 0.23s; }
+    .gallery-item:nth-of-type(n + 9) { animation-delay: 0.24s; }
+
+    /* 正文：只淡入，不位移，避免长文阅读时跳动 */
+    .post-content,
+    .note-body {
+        animation: fade-in 0.45s ease both;
+    }
+}
+
+/* 卡片悬停：轻微上浮 + 很淡的阴影 */
+@media (hover: hover) {
+    .post-entry:hover,
+    .note-card:hover {
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+    }
+}
+
+.post-entry,
+.note-card {
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* 封面图：悬停轻微放大，需要容器裁切 */
+.entry-cover {
+    overflow: hidden;
+    border-radius: var(--radius);
+}
+
+.entry-cover img {
+    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (hover: hover) {
+    .post-entry:hover .entry-cover img {
+        transform: scale(1.035);
+    }
+}
+
+/* 图库：悬停放大 */
+.gallery-item {
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.gallery-item img {
+    transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.15s ease;
+}
+
+@media (hover: hover) {
+    .gallery-item:hover img {
+        transform: scale(1.05);
+    }
+}
+
+/* ===========================================================
    首页入场与微交互
    只作用于首页元素，不影响正文阅读；系统开启「减少动态效果」时全部关闭
    =========================================================== */
