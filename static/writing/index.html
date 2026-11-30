@@ -162,6 +162,7 @@
   var coverPreviewSrc = "";
   var isDraft = false;
   var uploading = 0;
+  var imageMap = {};      // 远程路径 → 本地 dataURL，供预览用
   var siteCss = null;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -338,6 +339,7 @@
       readFile(f, function(dataUrl){
         compress(dataUrl, 2048, 0.88, function(small){
           upload(small, function(url){
+            imageMap[url] = small;
             insertText(url);
             next();
           }, function(err){
@@ -539,6 +541,12 @@
     var cover = isPost ? (coverPreviewSrc || coverPath) : "";
     var meta = isPost ? ($("date").value || "") : "";
     var head = title ? '<h1>' + escHtml(title) + "</h1>" : (isPost ? '<h1>（无标题）</h1>' : "");
+    var bodyHtml = mdRender(bodyText);
+    // 刚上传的图还没构建好，预览里换成本地数据，避免 404
+    bodyHtml = bodyHtml.replace(/<img\b([^>]*?)src="([^"]*)"([^>]*)>/g, function (m, pre, src, post) {
+      var local = imageMap[src];
+      return "<img" + pre + 'src="' + (local || src) + '"' + post + ">";
+    });
     var html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       (css ? '<link rel="stylesheet" href="' + css + '">' : "") +
@@ -552,7 +560,7 @@
       head +
       (meta ? '<div class="pv-meta">' + escHtml(meta) + "</div>" : "") +
       (cover ? '<figure><img src="' + cover + '" alt=""></figure>' : "") +
-      '<div class="post-content md-content">' + mdRender(bodyText) + "</div>" +
+      '<div class="post-content md-content">' + bodyHtml + "</div>" +
       "</div></body></html>";
     return html;
   }
