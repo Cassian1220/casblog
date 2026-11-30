@@ -19,4 +19,6 @@ comments: false
 我相信普世智慧能换来经济的独立、财务的自由、人际关系里的爱，以及人生价值的实现。所以这里不只有结论，也包括还没走完的那一段。
 
 - 文章：[/posts/](/posts/)
+- 归档：[/archives/](/archives/)
+- 图库：[/gallery/](/gallery/)
 - 代码：[GitHub](https://github.com/Cassian1220)

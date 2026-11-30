@@ -22,6 +22,9 @@
     {{- end }}
     {{- end }}
   </h1>
+  {{- if eq .Section "posts" }}
+  <a class="section-extra" href="{{ "/archives/" | relURL }}">按时间归档 →</a>
+  {{- end }}
   {{- if .Description }}
   <div class="post-description">
     {{ .Description | markdownify }}

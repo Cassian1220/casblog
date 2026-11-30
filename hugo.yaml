@@ -37,14 +37,10 @@ params:
     imageWidth: 160
     imageHeight: 160
     buttons:
-      - name: 文章
-        url: posts
       - name: 标签
         url: tags
       - name: 写作
         url: writing
-      - name: 关于
-        url: about
 
   # 社交图标
   socialIcons:
@@ -69,10 +65,6 @@ menu:
       name: 说说
       url: /notes/
       weight: 15
-    - identifier: archives
-      name: 归档
-      url: /archives/
-      weight: 18
     - identifier: gallery
       name: 图库
       url: /gallery/

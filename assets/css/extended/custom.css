@@ -185,6 +185,20 @@
     touch-action: pinch-zoom;
 }
 
+/* 列表页标题旁的小入口 */
+.section-extra {
+    display: inline-block;
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+    color: var(--secondary);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--tertiary);
+}
+
+.section-extra:hover {
+    color: var(--primary);
+}
+
 /* 内容页底部编辑入口 */
 .edit-link {
     margin-top: 2.6rem;
