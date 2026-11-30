@@ -289,6 +289,30 @@ async function handleRead(request, env) {
   return json({ ok: true, path, sha: data.sha, text: b64decodeUtf8(data.content) });
 }
 
+/** 把新图记入 data/images.json，供图库页按月展示 */
+async function recordImage(env, name, day) {
+  const path = "data/images.json";
+  let list = [];
+  let sha = null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
+      headers: ghHeaders(env),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      sha = data.sha;
+      list = JSON.parse(b64decodeUtf8(data.content));
+      if (!Array.isArray(list)) list = [];
+    }
+  } catch (e) {
+    list = [];
+  }
+  list = list.filter((x) => x && x.name !== name);
+  list.push({ name, date: day, month: day.slice(0, 7) });
+  list.sort((a, b) => ((a.date + a.name) < (b.date + b.name) ? 1 : -1));
+  await putFile(env, path, b64utf8(JSON.stringify(list, null, 2) + "\n"), `记录图片：${name}`, sha || undefined);
+}
+
 async function handleUpload(request, env) {
   const auth = await checkAuth(request, env);
   if (!auth.ok) return auth.res;
@@ -327,6 +351,11 @@ async function handleUpload(request, env) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
+      try {
+        await recordImage(env, name, nowCN().date);
+      } catch (e) {
+        // 索引更新失败不影响图片本身
+      }
       return json({ ok: true, url: `/images/${name}` });
     } catch (err) {
       lastErr = err;

@@ -73,6 +73,10 @@ menu:
       name: 归档
       url: /archives/
       weight: 18
+    - identifier: gallery
+      name: 图库
+      url: /gallery/
+      weight: 19
     - identifier: about
       name: 关于
       url: /about/

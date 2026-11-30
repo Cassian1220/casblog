@@ -1,0 +1,31 @@
+{{- /* 图库：读取 data/images.json，按月分组 */ -}}
+{{- define "main" }}
+
+<header class="page-header">
+    <h1>{{ .Title }}</h1>
+</header>
+
+{{- $imgs := site.Data.images }}
+{{- if $imgs }}
+{{- $months := slice }}
+{{- range $imgs }}
+{{- if not (in $months .month) }}{{ $months = $months | append .month }}{{ end }}
+{{- end }}
+{{- range $months }}
+{{- $m := . }}
+<section class="gallery-month">
+    <h2>{{ (time (printf "%s-01" $m)).Format "2006 年 1 月" }} <sup>{{ len (where $imgs "month" $m) }}</sup></h2>
+    <div class="gallery-grid">
+        {{- range where $imgs "month" $m }}
+        <a class="gallery-item" href="{{ printf "/images/%s" .name | relURL }}" target="_blank" rel="noopener">
+            <img src="{{ printf "/images/%s" .name | relURL }}" alt="" loading="lazy">
+        </a>
+        {{- end }}
+    </div>
+</section>
+{{- end }}
+{{- else }}
+<p>还没有上传过图片。</p>
+{{- end }}
+
+{{- end }}{{/* end main */}}
