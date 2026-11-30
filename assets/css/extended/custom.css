@@ -191,17 +191,20 @@
 
 .note-timeline {
     max-width: var(--main-width);
-    margin: 0 auto;
-    padding-bottom: 2rem;
+    margin: 0 auto 2rem;
+    padding-bottom: 0;
 }
 
 .note-card {
-    padding: 1.4rem 0;
-    border-bottom: 1px solid var(--border);
+    padding: 1.1rem 1.15rem;
+    margin-bottom: 1rem;
+    background: var(--entry);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
 }
 
 .note-card:last-child {
-    border-bottom: none;
+    border-bottom: 1px solid var(--border);
 }
 
 .note-meta {

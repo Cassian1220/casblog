@@ -322,13 +322,23 @@ async function handleUpload(request, env) {
     name = `img-${Date.now().toString(36)}.${ext}`;
   }
 
-  try {
-    await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
-  } catch (err) {
-    return json({ error: `上传失败：${err.message}` }, 502);
+  // 并发上传可能撞同一个编号，撞了就重新取号再试
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
+      return json({ ok: true, url: `/images/${name}` });
+    } catch (err) {
+      lastErr = err;
+      try {
+        name = await nextImageName(env, ext);
+      } catch (e) {
+        break;
+      }
+    }
   }
 
-  return json({ ok: true, url: `/images/${name}` });
+  return json({ error: `上传失败：${lastErr ? lastErr.message : "未知错误"}` }, 502);
 }
 
 export async function onRequest(context) {

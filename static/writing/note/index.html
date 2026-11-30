@@ -166,31 +166,49 @@
   $("imgBtn").onclick = function(){ $("filePick").click(); };
 
   $("filePick").onchange = function(){
-    var files = this.files;
-    if (!files || !files.length) return;
-    uploading += files.length;
+    var files = Array.prototype.slice.call(this.files || []);
+    if (!files.length) return;
+    this.value = "";
+
+    var i = 0;
+    uploading = 1;
     setMsg(msg, "上传中…", "");
-    Array.prototype.forEach.call(files, function(f){
+
+    function insertText(url){
+      var ta = $("body");
+      var s = ta.selectionStart, e = ta.selectionEnd;
+      var text = "![](" + url + ")\n";
+      ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+      ta.selectionStart = ta.selectionEnd = s + text.length;
+    }
+
+    // 一张一张传：并发上传会各自去数编号，撞号后互相覆盖
+    function next(){
+      if (i >= files.length) {
+        uploading = 0;
+        setMsg(msg, "图片已插入", "ok");
+        return;
+      }
+      var f = files[i++];
       var reader = new FileReader();
       reader.onload = function(){
         compress(reader.result, 2048, 0.88, function(small){
           upload(small, function(url){
-            var ta = $("body");
-            var s = ta.selectionStart, e = ta.selectionEnd;
-            var text = "![](" + url + ")\n";
-            ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
-            ta.selectionStart = ta.selectionEnd = s + text.length;
-            uploading--;
-            if (uploading <= 0) setMsg(msg, "图片已插入", "ok");
+            insertText(url);
+            next();
           }, function(err){
-            uploading--;
+            uploading = 0;
             setMsg(msg, err, "err");
           });
         });
       };
+      reader.onerror = function(){
+        uploading = 0;
+        setMsg(msg, "读取图片失败", "err");
+      };
       reader.readAsDataURL(f);
-    });
-    this.value = "";
+    }
+    next();
   };
 
   /* ───────── 编辑已发布 ───────── */
