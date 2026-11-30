@@ -459,6 +459,88 @@
 }
 
 /* ===========================================================
+   首页入场与微交互
+   只作用于首页元素，不影响正文阅读；系统开启「减少动态效果」时全部关闭
+   =========================================================== */
+
+@keyframes fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .profile_inner > * {
+        animation: fade-up 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+
+    .profile_inner > *:nth-child(1) { animation-delay: 0.04s; }
+    .profile_inner > *:nth-child(2) { animation-delay: 0.10s; }
+    .profile_inner > *:nth-child(3) { animation-delay: 0.16s; }
+    .profile_inner > *:nth-child(4) { animation-delay: 0.22s; }
+    .profile_inner > *:nth-child(5) { animation-delay: 0.28s; }
+
+    .recent-posts {
+        animation: fade-up 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.30s both;
+    }
+}
+
+/* 头像：悬停轻微放大 */
+.profile img {
+    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .profile img:hover {
+        transform: scale(1.035);
+    }
+}
+
+/* 按钮：悬停上浮 + 很淡的阴影，按下有回弹 */
+.profile .button {
+    transition: background-color 0.18s ease, color 0.18s ease,
+        border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+@media (hover: hover) {
+    .profile .button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.09);
+    }
+}
+
+.profile .button:active {
+    transform: translateY(0) scale(0.985);
+}
+
+/* 社交图标：悬停上浮 */
+.profile .social-icons a {
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+@media (hover: hover) {
+    .profile .social-icons a:hover {
+        transform: translateY(-1px);
+    }
+}
+
+/* 最近更新：整行悬停右移一点 */
+.recent-link {
+    transition: transform 0.18s ease;
+}
+
+@media (hover: hover) {
+    .recent-link:hover {
+        transform: translateX(3px);
+    }
+}
+
+/* ===========================================================
    首页「最近更新」
    =========================================================== */
 
