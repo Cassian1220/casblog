@@ -2,7 +2,7 @@
 # 默认策略是 max-age=0, must-revalidate，导致每次进首页都要重新验证头像等图片
 
 /images/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=86400, must-revalidate
 
 # 文件名带构建哈希，可以长期缓存
 /assets/css/*
