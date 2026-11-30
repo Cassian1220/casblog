@@ -1,0 +1,21 @@
+{
+  "name": "casblog",
+  "short_name": "casblog",
+  "description": "记录追求普世智慧的过程",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1d1e20",
+  "theme_color": "#1d1e20",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

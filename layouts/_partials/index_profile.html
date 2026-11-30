@@ -56,7 +56,7 @@
 
 {{- /* 最近更新：取最新 5 篇，标题 + 日期 + 标签 */ -}}
 {{- $posts := where site.RegularPages "Type" "posts" }}
-{{- $recent := first 5 $posts.ByDate.Reverse }}
+{{- $recent := first 3 $posts.ByDate.Reverse }}
 {{- with $recent }}
 <section class="recent-posts">
     <h2 class="recent-heading">最近更新</h2>

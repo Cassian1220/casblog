@@ -33,3 +33,13 @@
         });
     })();
 </script>
+<script>
+    /* 顶部 logo 的文字被 CSS 隐藏了，补一个可读名称给读屏器 */
+    (function () {
+        var logo = document.querySelector('.logo a');
+        if (logo) {
+            logo.setAttribute('aria-label', 'casblog 首页');
+            logo.setAttribute('title', 'casblog 首页');
+        }
+    })();
+</script>
