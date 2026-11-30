@@ -141,6 +141,7 @@
 (function(){
   var KEY = "casblog_pwd";
   var pwd = localStorage.getItem(KEY) || "";
+  var pendingEdit = new URLSearchParams(location.search).get("edit");
   var coverPath = "";
   var isDraft = false;
   var coverUploading = false;
@@ -159,6 +160,7 @@
     var d = new Date(Date.now() + 8*3600*1000);
     var pad = function(n){ return String(n).padStart(2,"0"); };
     $("date").value = d.getUTCFullYear() + "-" + pad(d.getUTCMonth()+1) + "-" + pad(d.getUTCDate());
+    if (pendingEdit) { var ep = pendingEdit; pendingEdit = null; loadPost(ep); }
   }
 
   $("gateBtn").onclick = function(){

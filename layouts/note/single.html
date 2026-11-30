@@ -33,6 +33,9 @@
 
     <footer class="post-footer">
         <a href="{{ "/notes/" | relURL }}">← 全部说说</a>
+        {{- if .File }}
+        <a class="edit-link-inline" href="{{ printf "/writing/note/?edit=%s" (urlquery (printf "content/%s" .File.Path)) | relURL }}">编辑这条</a>
+        {{- end }}
     </footer>
 </article>
 

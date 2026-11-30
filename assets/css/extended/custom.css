@@ -185,6 +185,33 @@
     touch-action: pinch-zoom;
 }
 
+/* 内容页底部编辑入口 */
+.edit-link {
+    margin-top: 2.6rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--secondary);
+}
+
+.edit-link a {
+    color: var(--secondary);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--tertiary);
+}
+
+.edit-link a:hover {
+    color: var(--primary);
+}
+
+.edit-link-inline {
+    margin-left: 1rem;
+    font-size: 0.8rem;
+    color: var(--secondary);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--tertiary);
+}
+
 /* ===========================================================
    图库
    =========================================================== */

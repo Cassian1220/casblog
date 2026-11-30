@@ -1,0 +1,6 @@
+{{- /* 文章页底部：编辑入口，点了直接进编辑器并加载这篇 */ -}}
+{{- if and .File (eq .Type "posts") }}
+<div class="edit-link">
+    <a href="{{ printf "/admin/?edit=%s" (urlquery (printf "content/%s" .File.Path)) | relURL }}">编辑这篇</a>
+</div>
+{{- end }}

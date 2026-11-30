@@ -109,6 +109,7 @@
 (function(){
   var KEY = "casblog_pwd";
   var pwd = localStorage.getItem(KEY) || "";
+  var pendingEdit = new URLSearchParams(location.search).get("edit");
   var uploading = 0;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -124,6 +125,7 @@
     $("gate").className = "";
     $("editor").className = "show";
     $("timeHint").textContent = "发布时自动记录为当前时间（北京时间）";
+    if (pendingEdit) { var ep = pendingEdit; pendingEdit = null; loadNote(ep); }
   }
 
   $("gateBtn").onclick = function(){
