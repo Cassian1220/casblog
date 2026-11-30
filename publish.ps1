@@ -44,4 +44,4 @@ if (-not $ok) {
 }
 
 Write-Host "推送成功，Cloudflare Pages 会自动构建，1-2 分钟后生效。" -ForegroundColor Green
-Write-Host "线上地址：https://casblog.pages.dev" -ForegroundColor Green
+Write-Host "线上地址：https://casblog.cn" -ForegroundColor Green

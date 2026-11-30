@@ -141,7 +141,7 @@ async function handlePublish(request, env) {
   return json({
     ok: true,
     path: `content/posts/${fileName}`,
-    url: `https://casblog.pages.dev/posts/${day}-${slug}/`,
+    url: `https://casblog.cn/posts/${day}-${slug}/`,
     draft,
   });
 }
