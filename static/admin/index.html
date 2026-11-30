@@ -54,6 +54,15 @@
   #editor{display:none}
   #editor.show{display:block}
 
+  /* 最近发布列表 */
+  .recent-bar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .recent-bar button{font-size:.82rem;padding:7px 12px}
+  .recent-list{display:none;flex-direction:column;gap:6px;margin:8px 0 4px;
+    max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .recent-item{text-align:left;font-size:.85rem;padding:8px 10px;border-radius:7px;
+    border:1px solid transparent;background:transparent;color:var(--fg)}
+  .recent-item:hover{border-color:var(--line);background:var(--field)}
+
   /* 预览层 */
   .pv-wrap{position:fixed;inset:0;z-index:60;background:var(--bg)}
   .pv-frame{width:100%;height:100%;border:0;display:block}
@@ -78,6 +87,11 @@
   </div>
 
   <div id="editor">
+    <div class="recent-bar">
+      <button id="recentBtn" type="button">最近发布</button>
+      <span class="hint" id="editHint"></span>
+    </div>
+    <div id="recentList" class="recent-list"></div>
     <label>标题</label>
     <input id="title">
 
@@ -386,6 +400,79 @@
     this.style.fontWeight = isDraft ? "600" : "400";
   };
 
+  /* ───────── 编辑已发布 ───────── */
+  var editing = null;
+  var editDate = "";
+
+  function parseFront(text){
+    var m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+    if (!m) return { fm: "", body: text };
+    return { fm: m[1], body: m[2] };
+  }
+
+  function fmGet(fm, key){
+    var r = new RegExp("^" + key + ":\\s*(.*)$", "m").exec(fm);
+    return r ? r[1].trim().replace(/^["']|["']$/g, "") : "";
+  }
+
+  function fmTags(fm){
+    var r = /^tags:\s*\n((?:\s+-\s+.*\n?)+)/m.exec(fm);
+    if (!r) return "";
+    return r[1].split("\n").map(function(l){
+      return l.replace(/^\s*-\s*/, "").trim().replace(/^["']|["']$/g, "");
+    }).filter(Boolean).join(", ");
+  }
+
+  function fmCover(fm){
+    var r = /^cover:\s*\n\s+image:\s*(.*)$/m.exec(fm);
+    return r ? r[1].trim().replace(/^["']|["']$/g, "") : "";
+  }
+
+  $("recentBtn").onclick = function(){
+    var box = $("recentList");
+    if (box.style.display === "flex") { box.style.display = "none"; return; }
+    box.textContent = "读取中…";
+    box.style.display = "flex";
+    fetch("/api/list?kind=post", { headers: { "x-admin-password": pwd } })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || !j.ok) { box.textContent = (j && j.error) || "读取失败"; return; }
+        box.innerHTML = "";
+        j.files.forEach(function(f){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "recent-item";
+          b.textContent = f.name.replace(/\.md$/, "");
+          b.onclick = function(){ loadPost(f.path); };
+          box.appendChild(b);
+        });
+        if (!j.files.length) box.textContent = "还没有文章";
+      })
+      .catch(function(){ box.textContent = "网络错误"; });
+  };
+
+  function loadPost(path){
+    fetch("/api/file?path=" + encodeURIComponent(path), { headers: { "x-admin-password": pwd } })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || !j.ok) { setMsg(msg, (j && j.error) || "读取失败", "err"); return; }
+        var p = parseFront(j.text);
+        $("title").value = fmGet(p.fm, "title");
+        editDate = fmGet(p.fm, "date");
+        var d = editDate.slice(0, 10);
+        if (d) $("date").value = d;
+        $("tags").value = fmTags(p.fm);
+        $("body").value = p.body.trim();
+        coverPath = fmCover(p.fm);
+        if (coverPath) { $("coverImg").src = coverPath; $("coverThumb").style.display = "block"; }
+        editing = { path: j.path, sha: j.sha };
+        $("send").textContent = "保存修改";
+        $("editHint").textContent = "编辑中：" + j.path.split("/").pop();
+        $("recentList").style.display = "none";
+      })
+      .catch(function(){ setMsg(msg, "网络错误", "err"); });
+  }
+
   $("send").onclick = function(){
     var btn = this;
     var title = $("title").value.trim();
@@ -400,7 +487,16 @@
     fetch("/api/publish", {
       method: "POST",
       headers: { "content-type": "application/json", "x-admin-password": pwd },
-      body: JSON.stringify({
+      body: JSON.stringify(editing ? {
+        title: title,
+        date: editDate,
+        tags: $("tags").value,
+        cover: coverPath,
+        body: body,
+        draft: isDraft,
+        path: editing.path,
+        sha: editing.sha
+      } : {
         title: title,
         date: $("date").value,
         slug: $("slug").value,
@@ -419,6 +515,7 @@
         $("title").value = ""; $("body").value = ""; $("tags").value = ""; $("slug").value = "";
         coverPath = ""; $("coverThumb").style.display = "none";
         $("coverImg").src = "";
+        if (j.edited) { editing = null; $("send").textContent = "发布"; $("editHint").textContent = ""; }
       } else {
         setMsg(msg, (j && j.error) || "提交失败", "err");
       }

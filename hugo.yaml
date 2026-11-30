@@ -69,6 +69,10 @@ menu:
       name: 说说
       url: /notes/
       weight: 15
+    - identifier: archives
+      name: 归档
+      url: /archives/
+      weight: 18
     - identifier: about
       name: 关于
       url: /about/

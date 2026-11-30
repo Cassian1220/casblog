@@ -53,7 +53,7 @@ async function checkAuth(request, env) {
   return { ok: true };
 }
 
-async function putFile(env, path, base64Content, message) {
+async function putFile(env, path, base64Content, message, sha) {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`;
   const res = await fetch(url, {
     method: "PUT",
@@ -62,6 +62,7 @@ async function putFile(env, path, base64Content, message) {
       message,
       content: base64Content,
       branch: env.BRANCH || "main",
+      ...(sha ? { sha } : {}),
     }),
   });
   const data = await res.json().catch(() => ({}));
@@ -91,18 +92,40 @@ async function handlePublish(request, env) {
     return json({ error: "请求格式不对" }, 400);
   }
 
-  const kind = body.kind === "note" ? "note" : "post";
+  const editPath = String(body.path || "").trim();
+  const editSha = String(body.sha || "").trim();
+  const isEdit = Boolean(editPath && editSha);
+  if (isEdit && !SAFE_PATH.test(editPath)) {
+    return json({ error: "路径不合法" }, 400);
+  }
+
+  const kind = isEdit
+    ? editPath.startsWith("content/notes/")
+      ? "note"
+      : "post"
+    : body.kind === "note"
+    ? "note"
+    : "post";
+
   const bodyText = String(body.body || "").trim();
   if (!bodyText) {
     return json({ error: kind === "note" ? "内容不能为空" : "正文不能为空" }, 400);
   }
 
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : nowCN().date;
-  const t = nowCN().time; // HHMM
-  const nowUtc = new Date(Date.now() + 8 * 3600 * 1000);
-  const sec = String(nowUtc.getUTCSeconds()).padStart(2, "0");
-  // 带上发布时间，保证同一天的条目也能按先后排序
-  const dateValue = `${day}T${t.slice(0, 2)}:${t.slice(2, 4)}:${sec}+08:00`;
+  const title = String(body.title || "").trim();
+
+  // 编辑时保留原时间；新建时用当前时间
+  let dateValue;
+  const rawDate = String(body.date || "");
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\+\d{2}:\d{2})?$/.test(rawDate)) {
+    dateValue = rawDate;
+  } else {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : nowCN().date;
+    const t = nowCN().time;
+    const nowUtc = new Date(Date.now() + 8 * 3600 * 1000);
+    const sec = String(nowUtc.getUTCSeconds()).padStart(2, "0");
+    dateValue = `${day}T${t.slice(0, 2)}:${t.slice(2, 4)}:${sec}+08:00`;
+  }
 
   const tags = Array.isArray(body.tags)
     ? body.tags.map((x) => String(x).trim()).filter(Boolean)
@@ -111,10 +134,7 @@ async function handlePublish(request, env) {
         .map((x) => x.trim())
         .filter(Boolean);
 
-  const title = String(body.title || "").trim();
-
   if (kind === "note") {
-    const stamp = `${day}-${t}${sec}`;
     const fm = ["---", "type: note", `date: ${dateValue}`];
     if (title) fm.push(`title: ${JSON.stringify(title)}`);
     if (tags.length) {
@@ -122,28 +142,34 @@ async function handlePublish(request, env) {
       tags.forEach((x) => fm.push(`  - ${JSON.stringify(x)}`));
     }
     fm.push("---", "");
+    const content = fm.join("\n") + "\n" + bodyText + "\n";
+
+    let target = editPath;
+    if (!isEdit) {
+      const t = nowCN().time;
+      const nowUtc = new Date(Date.now() + 8 * 3600 * 1000);
+      const sec = String(nowUtc.getUTCSeconds()).padStart(2, "0");
+      target = `content/notes/${nowCN().date}-${t}${sec}.md`;
+    }
+
     try {
       await putFile(
         env,
-        `content/notes/${stamp}.md`,
-        b64utf8(fm.join("\n") + "\n" + bodyText + "\n"),
-        `发布说说：${day} ${t.slice(0, 2)}:${t.slice(2, 4)}`
+        target,
+        b64utf8(content),
+        `${isEdit ? "更新" : "发布"}说说：${dateValue.slice(0, 16).replace("T", " ")}`,
+        isEdit ? editSha : undefined
       );
     } catch (err) {
       return json({ error: `提交失败：${err.message}` }, 502);
     }
-    return json({
-      ok: true,
-      kind: "note",
-      path: `content/notes/${stamp}.md`,
-      url: `https://casblog.cn/notes/${stamp}/`,
-    });
+
+    const slug = target.split("/").pop().replace(/\.md$/, "");
+    return json({ ok: true, kind: "note", edited: isEdit, path: target, url: `https://casblog.cn/notes/${slug}/` });
   }
 
   if (!title) return json({ error: "标题不能为空" }, 400);
 
-  const slug = makeSlug(body.slug);
-  const fileName = `${day}-${slug}.md`;
   const cover = String(body.cover || "").trim();
   const draft = body.draft === true;
 
@@ -163,19 +189,34 @@ async function handlePublish(request, env) {
   fm.push("---");
   fm.push("");
 
-  const fileContent = fm.join("\n") + "\n" + bodyText + "\n";
+  const content = fm.join("\n") + "\n" + bodyText + "\n";
+
+  let target = editPath;
+  if (!isEdit) {
+    const day = dateValue.slice(0, 10);
+    const slug = makeSlug(body.slug);
+    target = `content/posts/${day}-${slug}.md`;
+  }
 
   try {
-    await putFile(env, `content/posts/${fileName}`, b64utf8(fileContent), `发布文章：${title}`);
+    await putFile(
+      env,
+      target,
+      b64utf8(content),
+      `${isEdit ? "更新" : "发布"}文章：${title}`,
+      isEdit ? editSha : undefined
+    );
   } catch (err) {
     return json({ error: `提交失败：${err.message}` }, 502);
   }
 
+  const slugOut = target.split("/").pop().replace(/\.md$/, "");
   return json({
     ok: true,
     kind: "post",
-    path: `content/posts/${fileName}`,
-    url: `https://casblog.cn/posts/${day}-${slug}/`,
+    edited: isEdit,
+    path: target,
+    url: `https://casblog.cn/posts/${slugOut}/`,
     draft,
   });
 }
@@ -197,6 +238,55 @@ async function nextImageName(env, ext) {
     }
   }
   return `img-${String(max + 1).padStart(3, "0")}.${ext}`;
+}
+
+function b64decodeUtf8(b64) {
+  const bin = atob(String(b64).replace(/\n/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+const SAFE_PATH = /^content\/(posts|notes)\/[A-Za-z0-9._-]+\.md$/;
+
+/** 列出最近发布的内容 */
+async function handleList(request, env) {
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) return auth.res;
+
+  const kind = new URL(request.url).searchParams.get("kind") === "note" ? "note" : "post";
+  const dir = kind === "note" ? "content/notes" : "content/posts";
+
+  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${dir}`, {
+    headers: ghHeaders(env),
+  });
+  if (!res.ok) return json({ error: "读取目录失败" }, 502);
+
+  const list = await res.json();
+  const files = (Array.isArray(list) ? list : [])
+    .filter((f) => f.name.endsWith(".md") && f.name !== "_index.md")
+    .sort((a, b) => (a.name < b.name ? 1 : -1))
+    .slice(0, 20)
+    .map((f) => ({ name: f.name, path: f.path, sha: f.sha }));
+
+  return json({ ok: true, kind, files });
+}
+
+/** 读取单个文件 */
+async function handleRead(request, env) {
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) return auth.res;
+
+  const path = new URL(request.url).searchParams.get("path") || "";
+  if (!SAFE_PATH.test(path)) return json({ error: "路径不合法" }, 400);
+
+  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
+    headers: ghHeaders(env),
+  });
+  if (!res.ok) return json({ error: "读取失败" }, 502);
+
+  const data = await res.json();
+  return json({ ok: true, path, sha: data.sha, text: b64decodeUtf8(data.content) });
 }
 
 async function handleUpload(request, env) {
@@ -247,6 +337,12 @@ export async function onRequest(context) {
 
   if (request.method === "POST" && url.pathname === "/api/publish") {
     return handlePublish(request, env);
+  }
+  if (request.method === "GET" && url.pathname === "/api/list") {
+    return handleList(request, env);
+  }
+  if (request.method === "GET" && url.pathname === "/api/file") {
+    return handleRead(request, env);
   }
   if (request.method === "POST" && url.pathname === "/api/upload") {
     return handleUpload(request, env);
