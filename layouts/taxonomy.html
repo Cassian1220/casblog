@@ -28,7 +28,7 @@
     </header>
     {{- if (ne (.Param "hideSummary") true) }}
     <div class="entry-content">
-        <p>{{ .Summary | plainify | htmlUnescape | truncate 110 }}{{ if .Truncated }}...{{ end }}</p>
+        <p>{{- partial "summary.html" . -}}</p>
     </div>
     {{- end }}
     {{- if not (.Param "hideMeta") }}

@@ -1,0 +1,30 @@
+{{- /* 覆盖主题：Hugo 的 .ReadingTime / .WordCount 按空格分词，中文整篇算一个词，
+       导致每篇都显示「1 分钟」。这里改成按中文字符数估算。 */ -}}
+{{- $meta := slice }}
+
+{{- if not .Date.IsZero -}}
+    {{- $meta = $meta | append (printf "<span title='%s'>%s</span>" (.Date | time.Format "2006-01-02T15:04:05-07:00") (.Date | time.Format (default ":date_long" site.Params.DateFormat))) }}
+{{- end -}}
+
+{{- $plain := .Plain -}}
+{{- $chars := strings.RuneCount $plain -}}
+{{- $minutes := div (add $chars 399) 400 -}}
+{{- if lt $minutes 1 -}}{{- $minutes = 1 -}}{{- end -}}
+
+{{- if (.Param "ShowReadingTime") -}}
+    {{- $meta = $meta | append (printf "<span>%s</span>" (i18n "read_time" $minutes | default (printf "%d 分钟" $minutes))) }}
+{{- end -}}
+
+{{- if (.Param "ShowWordCount") -}}
+    {{- $meta = $meta | append (printf "<span>%s</span>" (i18n "words" $chars | default (printf "%d 字" $chars))) }}
+{{- end -}}
+
+{{- if not (.Param "hideAuthor") -}}
+    {{- with (partial "author.html" .) }}
+        {{- $meta = $meta | append (printf "<span>%s</span>" .) }}
+    {{- end }}
+{{- end -}}
+
+{{- with $meta }}
+    {{- delimit . "&nbsp;·&nbsp;" | safeHTML -}}
+{{- end -}}

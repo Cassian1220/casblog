@@ -1,0 +1,19 @@
+{{- /* 列表摘要：按整句截断，避免断在半句。
+       优先取 110 字以内的最后一个句号；找不到足够长的整句才退回硬截断。 */ -}}
+{{- $s := .Summary | plainify | htmlUnescape -}}
+{{- $s = replaceRE `\s+` " " $s -}}
+{{- $s = strings.TrimSpace $s -}}
+
+{{- if le (strings.RuneCount $s) 110 -}}
+{{- $s -}}
+{{- else -}}
+{{- $head := truncate 110 $s -}}
+{{- $head = replaceRE `…$` "" $head -}}
+{{- $cut := replaceRE `[^。！？!?]*$` "" $head -}}
+{{- $out := $head -}}
+{{- if ge (strings.RuneCount $cut) 40 -}}
+{{- $out = $cut -}}
+{{- end -}}
+{{- $out = strings.TrimSpace $out -}}
+{{- printf "%s…" $out -}}
+{{- end -}}

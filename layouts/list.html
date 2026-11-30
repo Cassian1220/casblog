@@ -81,8 +81,7 @@
   </header>
   {{- if (ne (.Param "hideSummary") true) }}
   <div class="entry-content">
-    {{- /* 覆盖主题：Hugo 的 .Summary 按空格分词，中文整篇算一个词会导致不截断。这里加 truncate 做字符级截断。 */ -}}
-    <p>{{ .Summary | plainify | htmlUnescape | truncate 110 }}{{ if .Truncated }}...{{ end }}</p>
+    <p>{{- partial "summary.html" . -}}</p>
   </div>
   {{- end }}
   {{- if not (.Param "hideMeta") }}
