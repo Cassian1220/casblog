@@ -1,9 +1,15 @@
 /**
  * casblog 发布接口（Cloudflare Pages Functions）
- * 路由：/api/publish、/api/upload
+ * 路由：
+ *   POST /api/auth     校验密码
+ *   GET  /api/list     列出最近内容
+ *   GET  /api/file     读取单篇
+ *   POST /api/publish  新建或更新（带 sha 即更新）
+ *   POST /api/delete   删除
+ *   POST /api/upload   上传图片（按内容哈希去重）
  * 环境变量在 Cloudflare Pages 项目里配：
  *   GITHUB_TOKEN / GITHUB_REPO / ADMIN_PASSWORD / BRANCH
- * 页面本体在 static/admin/index.html，访问 /admin/
+ * 页面本体在 static/writing/index.html
  */
 
 const json = (obj, status = 200) =>
@@ -249,6 +255,35 @@ function b64decodeUtf8(b64) {
 
 const SAFE_PATH = /^content\/(posts|notes)\/[A-Za-z0-9._-]+\.md$/;
 
+/** 删除一篇内容 */
+async function handleDelete(request, env) {
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) return auth.res;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: "请求格式不对" }, 400);
+  }
+
+  const path = String(body.path || "");
+  const sha = String(body.sha || "");
+  if (!SAFE_PATH.test(path) || !sha) return json({ error: "参数不合法" }, 400);
+
+  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
+    method: "DELETE",
+    headers: ghHeaders(env),
+    body: JSON.stringify({ message: `删除：${path}`, sha, branch: env.BRANCH || "main" }),
+  });
+
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    return json({ error: `删除失败：${d.message || res.status}` }, 502);
+  }
+  return json({ ok: true });
+}
+
 /** 只校验密码是否有效，供页面判断登录态 */
 async function handleAuth(request, env) {
   const auth = await checkAuth(request, env);
@@ -273,7 +308,7 @@ async function handleList(request, env) {
   const files = (Array.isArray(list) ? list : [])
     .filter((f) => f.name.endsWith(".md") && f.name !== "_index.md")
     .sort((a, b) => (a.name < b.name ? 1 : -1))
-    .slice(0, 20)
+    .slice(0, 50)
     .map((f) => ({ name: f.name, path: f.path, sha: f.sha }));
 
   return json({ ok: true, kind, files });

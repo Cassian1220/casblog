@@ -322,6 +322,10 @@
   function insertText(url){
     var ta = $("body");
     var s = ta.selectionStart, e = ta.selectionEnd;
+    // 没点过正文时光标默认在 0，插到末尾更符合预期
+    if (s === 0 && e === 0 && ta.value.length > 0) {
+      s = e = ta.value.length;
+    }
     var text = "![](" + url + ")\n";
     ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
     ta.selectionStart = ta.selectionEnd = s + text.length;
@@ -367,15 +371,29 @@
     return r ? r[1].trim().replace(/^["']|["']$/g, "") : "";
   }
   function fmTags(fm){
+    // 多行列表
     var r = /^tags:\s*\n((?:\s+-\s+.*\n?)+)/m.exec(fm);
-    if (!r) return "";
-    return r[1].split("\n").map(function(l){
-      return l.replace(/^\s*-\s*/, "").trim().replace(/^["']|["']$/g, "");
-    }).filter(Boolean).join(", ");
+    if (r) {
+      return r[1].split("\n").map(function(l){
+        return l.replace(/^\s*-\s*/, "").trim().replace(/^["']|["']$/g, "");
+      }).filter(Boolean).join(", ");
+    }
+    // 单行数组 tags: ["a", "b"]
+    var a = /^tags:\s*\[(.*?)\]\s*$/m.exec(fm);
+    if (a) {
+      return a[1].split(",").map(function(x){
+        return x.trim().replace(/^["']|["']$/g, "");
+      }).filter(Boolean).join(", ");
+    }
+    // 单行字符串
+    var s = /^tags:\s*(.+)$/m.exec(fm);
+    return s ? s[1].trim().replace(/^\[|\]$/g, "").replace(/^["']|["']$/g, "") : "";
   }
   function fmCover(fm){
     var r = /^cover:\s*\n\s+image:\s*(.*)$/m.exec(fm);
-    return r ? r[1].trim().replace(/^["']|["']$/g, "") : "";
+    if (r) return r[1].trim().replace(/^["']|["']$/g, "");
+    var s = /^cover:\s*(\S+)\s*$/m.exec(fm);
+    return s ? s[1].trim().replace(/^["']|["']$/g, "") : "";
   }
 
   function resetEditing(){
