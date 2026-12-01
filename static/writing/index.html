@@ -192,8 +192,18 @@
       : "说说按发布时间倒序展示，发布时自动记录时间";
   }
 
-  $("tabNote").onclick = function(){ if (kind !== "note") { resetEditing(); applyKind("note"); pickDefaultKindState(); } };
-  $("tabPost").onclick = function(){ if (kind !== "post") { resetEditing(); applyKind("post"); pickDefaultKindState(); } };
+  function switchKind(k){
+    if (kind === k) return;
+    if ($("body").value.trim() && !confirm("切换会清空当前内容（草稿会按类型自动保存），继续吗？")) return;
+    saveDraft();
+    resetEditing();
+    applyKind(k);
+    pickDefaultKindState();
+    maybeRestoreDraft();
+  }
+
+  $("tabNote").onclick = function(){ switchKind("note"); };
+  $("tabPost").onclick = function(){ switchKind("post"); };
 
   function pickDefaultKindState(){
     if (kind === "post" && !$("date").value) {
@@ -209,6 +219,7 @@
     $("editor").className = "show";
     applyKind(kind);
     pickDefaultKindState();
+    maybeRestoreDraft();
     if (pendingEdit) { var ep = pendingEdit; pendingEdit = null; loadFile(ep); }
   }
 
@@ -398,6 +409,62 @@
     var s = /^cover:\s*(\S+)\s*$/m.exec(fm);
     return s ? s[1].trim().replace(/^["']|["']$/g, "") : "";
   }
+
+  /* ───────── 本地草稿：防止切应用/误触丢内容 ───────── */
+  function draftKey(){ return "casblog_draft_" + kind; }
+
+  function saveDraft(){
+    try {
+      var payload = {
+        title: $("title").value,
+        tags: $("tags").value,
+        body: $("body").value,
+        slug: $("slug").value,
+        cover: coverPath,
+        ts: Date.now()
+      };
+      if (!payload.body.trim() && !payload.title.trim()) {
+        localStorage.removeItem(draftKey());
+      } else {
+        localStorage.setItem(draftKey(), JSON.stringify(payload));
+      }
+    } catch (e) {}
+  }
+
+  function clearDraft(){
+    try { localStorage.removeItem(draftKey()); } catch (e) {}
+  }
+
+  var draftTimer = null;
+  function scheduleDraft(){
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 1200);
+  }
+
+  function maybeRestoreDraft(){
+    if (editing) return;
+    try {
+      var raw = localStorage.getItem(draftKey());
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || (!d.body && !d.title)) return;
+      if (!confirm("发现上次没发出去的草稿，恢复吗？")) { clearDraft(); return; }
+      $("title").value = d.title || "";
+      $("tags").value = d.tags || "";
+      $("body").value = d.body || "";
+      $("slug").value = d.slug || "";
+      if (d.cover) {
+        coverPath = d.cover;
+        $("coverImg").src = d.cover;
+        $("coverThumb").style.display = "block";
+      }
+    } catch (e) {}
+  }
+
+  ["title", "tags", "body", "slug"].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener("input", scheduleDraft);
+  });
 
   function resetEditing(){
     editing = null;
@@ -677,6 +744,7 @@
       btn.disabled = false;
       if (j && j.ok) {
         setMsg(msg, "已发布，正在回首页…", "ok");
+        clearDraft();
         resetEditing();
         pickDefaultKindState();
         setTimeout(function(){ location.href = "/"; }, 1000);

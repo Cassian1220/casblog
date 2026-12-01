@@ -73,7 +73,9 @@ async function putFile(env, path, base64Content, message, sha) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data && data.message ? data.message : `HTTP ${res.status}`);
+    const err = new Error(data && data.message ? data.message : `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -167,7 +169,14 @@ async function handlePublish(request, env) {
         isEdit ? editSha : undefined
       );
     } catch (err) {
-      return json({ error: `提交失败：${err.message}` }, 502);
+      const conflict = err.status === 409 || err.status === 422;
+      return json(
+        {
+          error: conflict ? "这篇在别处改过，你编辑器里的内容没有丢" : `提交失败：${err.message}`,
+          conflict,
+        },
+        conflict ? 409 : 502
+      );
     }
 
     const slug = target.split("/").pop().replace(/\.md$/, "");
@@ -213,7 +222,14 @@ async function handlePublish(request, env) {
       isEdit ? editSha : undefined
     );
   } catch (err) {
-    return json({ error: `提交失败：${err.message}` }, 502);
+    const conflict = err.status === 409 || err.status === 422;
+    return json(
+      {
+        error: conflict ? "这篇在别处改过，你编辑器里的内容没有丢" : `提交失败：${err.message}`,
+        conflict,
+      },
+      conflict ? 409 : 502
+    );
   }
 
   const slugOut = target.split("/").pop().replace(/\.md$/, "");
