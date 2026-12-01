@@ -346,15 +346,7 @@
     display: none;
 }
 
-/* 说说单页：图片竖向排列 */
-.note-images img {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 1rem 0;
-    border-radius: var(--radius);
-    cursor: zoom-in;
-}
+/* 说说单页：图片也走横向滑动，和列表保持一致（.note-gallery 样式在上方共用） */
 
 /* 说说多图：横向滑动 */
 .note-gallery {

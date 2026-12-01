@@ -672,9 +672,10 @@
     }).then(function(j){
       btn.disabled = false;
       if (j && j.ok) {
-        setMsg(msg, "已发布，1-2 分钟后生效", "ok");
+        setMsg(msg, "已发布，正在回首页…", "ok");
         resetEditing();
         pickDefaultKindState();
+        setTimeout(function(){ location.href = "/"; }, 1000);
       } else {
         setMsg(msg, (j && j.error) || "提交失败", "err");
       }
