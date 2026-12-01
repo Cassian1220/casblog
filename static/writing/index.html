@@ -55,10 +55,18 @@
   .tabs{position:relative;display:flex;gap:8px;margin-bottom:6px}
   .tab-slider{position:absolute;top:0;left:0;width:calc(50% - 4px);height:100%;
     background:var(--accent);border-radius:10px;z-index:0;
+    will-change:transform;
     transition:transform .18s cubic-bezier(.22,.61,.36,1)}
   .tab{position:relative;z-index:1;flex:1;padding:10px;font-size:.9rem;border-radius:10px;
-    background:transparent;color:var(--sub);border-color:transparent}
-  .tab.active{background:transparent;color:var(--accent-fg);font-weight:600}
+    background:transparent;color:var(--sub);border-color:transparent;
+    -webkit-tap-highlight-color:transparent;
+    outline:none;
+    transition:color .18s ease}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tab.active{background:transparent;color:var(--accent-fg)}
+
+  /* 切 tab 时字段是整块显隐，给一点淡入，避免生硬跳变 */
+  #postFields{animation:fade-in .18s ease}
 
   /* 手机：发布按钮吸底，键盘弹起也够得着 */
   #send{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.06)}
@@ -71,9 +79,12 @@
     80%{transform:translateX(3px)}
   }
   .shake{animation:shake .28s ease}
+  @keyframes fade-in{from{opacity:0}to{opacity:1}}
+
   @media (prefers-reduced-motion: reduce){
     .tab-slider{transition:none}
     .shake{animation:none}
+    #postFields{animation:none}
   }
 
   /* 发布成功：对勾描边 */
