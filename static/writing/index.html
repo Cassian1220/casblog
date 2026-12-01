@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>写作 · casblog</title>
 <style>
@@ -51,10 +51,30 @@
   .thumb img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
   .thumb .clear{margin-top:6px;font-size:.8rem;color:var(--sub);background:none;border:none;padding:0;text-decoration:underline}
 
-  /* tabs */
-  .tabs{display:flex;gap:8px;margin-bottom:6px}
-  .tab{flex:1;padding:10px;font-size:.9rem;border-radius:10px;background:transparent;color:var(--sub)}
-  .tab.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+  /* tabs：滑块随切换平移 */
+  .tabs{position:relative;display:flex;gap:8px;margin-bottom:6px}
+  .tab-slider{position:absolute;top:0;left:0;width:calc(50% - 4px);height:100%;
+    background:var(--accent);border-radius:10px;z-index:0;
+    transition:transform .18s cubic-bezier(.22,.61,.36,1)}
+  .tab{position:relative;z-index:1;flex:1;padding:10px;font-size:.9rem;border-radius:10px;
+    background:transparent;color:var(--sub);border-color:transparent}
+  .tab.active{background:transparent;color:var(--accent-fg);font-weight:600}
+
+  /* 手机：发布按钮吸底，键盘弹起也够得着 */
+  #send{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-5px)}
+    40%{transform:translateX(5px)}
+    60%{transform:translateX(-3px)}
+    80%{transform:translateX(3px)}
+  }
+  .shake{animation:shake .28s ease}
+  @media (prefers-reduced-motion: reduce){
+    .tab-slider{transition:none}
+    .shake{animation:none}
+  }
 
   /* 最近发布 */
   .recent-bar{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
@@ -83,13 +103,14 @@
 
   <div id="gate" class="show">
     <label>密码</label>
-    <input id="pwd" type="password" autocomplete="current-password">
+    <input id="pwd" type="password" autocomplete="current-password" enterkeyhint="go">
     <button class="primary" id="gateBtn">进入</button>
     <div class="msg" id="gateMsg"></div>
   </div>
 
   <div id="editor">
     <div class="tabs">
+      <div class="tab-slider" id="tabSlider"></div>
       <button class="tab active" id="tabNote" type="button">说说</button>
       <button class="tab" id="tabPost" type="button">长文</button>
     </div>
@@ -139,9 +160,9 @@
       <button id="draftBtn" type="button" style="display:none">存为草稿</button>
     </div>
 
-    <button class="primary" id="send">发布</button>
     <div class="msg" id="msg"></div>
-    <div class="sub" id="timeHint" style="margin-top:10px"></div>
+    <div class="sub" id="timeHint" style="margin-top:8px"></div>
+    <button class="primary" id="send">发布</button>
   </div>
 </div>
 
@@ -176,12 +197,21 @@
     el.className = "msg" + (kindCls ? " " + kindCls : "");
   }
 
+  // 出错时让对应输入框抖一下，比单纯红字更快被注意到
+  function shake(el){
+    if (!el || !el.classList) return;
+    el.classList.remove("shake");
+    void el.offsetWidth;
+    el.classList.add("shake");
+  }
+
   /* ───────── 模式切换 ───────── */
   function applyKind(k){
     kind = k;
     var isPost = k === "post";
     $("tabNote").className = "tab" + (isPost ? "" : " active");
     $("tabPost").className = "tab" + (isPost ? " active" : "");
+    $("tabSlider").style.transform = isPost ? "translateX(calc(100% + 8px))" : "translateX(0)";
     $("postFields").style.display = isPost ? "block" : "none";
     $("tagsField").style.display = isPost ? "block" : "none";
     $("previewBtn").style.display = "inline-block";
@@ -231,7 +261,7 @@
 
   $("gateBtn").onclick = function(){
     var v = $("pwd").value.trim();
-    if (!v) { setMsg("gateMsg", "请输入密码", "err"); return; }
+    if (!v) { setMsg("gateMsg", "请输入密码", "err"); shake($("pwd")); return; }
     pwd = v;
     localStorage.setItem(KEY, v);
     showEditor();
@@ -259,6 +289,7 @@
     $("gate").className = "show";
     $("editor").className = "";
     setMsg("gateMsg", "密码已失效，请重新输入", "err");
+    shake($("pwd"));
   }
 
   /* ───────── 图片压缩与上传 ───────── */
@@ -714,8 +745,8 @@
     var body = $("body").value.trim();
     var isPost = kind === "post";
 
-    if (isPost && !title) { setMsg(msg, "标题还没写", "err"); $("title").focus(); return; }
-    if (!body) { setMsg(msg, isPost ? "正文还没写" : "内容还没写", "err"); $("body").focus(); return; }
+    if (isPost && !title) { setMsg(msg, "标题还没写", "err"); shake($("title")); $("title").focus(); return; }
+    if (!body) { setMsg(msg, isPost ? "正文还没写" : "内容还没写", "err"); shake($("body")); $("body").focus(); return; }
     if (uploading > 0) { setMsg(msg, "图片还在上传，等一下", "err"); return; }
     if (coverUploading) { setMsg(msg, "封面还在上传，等提示消失再发", "err"); return; }
 
