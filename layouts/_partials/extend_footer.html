@@ -20,6 +20,7 @@
         var lastFocus = null;
 
         function close() {
+            if (!box.classList.contains('open')) return;
             box.classList.remove('open');
             document.body.style.overflow = '';
             big.removeAttribute('src');
@@ -35,7 +36,14 @@
         Array.prototype.forEach.call(imgs, function (img) {
             img.addEventListener('click', function (e) {
                 e.preventDefault();
-                lastFocus = img;
+                // 图库的外层是链接，能接住焦点；文章页的裸图临时给个 tabindex
+                var link = img.closest ? img.closest('a') : null;
+                if (link) {
+                    lastFocus = link;
+                } else {
+                    if (!img.hasAttribute('tabindex')) img.setAttribute('tabindex', '-1');
+                    lastFocus = img;
+                }
                 big.src = img.currentSrc || img.src;
                 box.classList.add('open');
                 document.body.style.overflow = 'hidden';

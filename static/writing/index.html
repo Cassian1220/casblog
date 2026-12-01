@@ -163,6 +163,7 @@
   var coverUploading = false;
   var isDraft = false;
   var uploading = 0;
+  var lastImageWarning = "";
   var imageMap = {};      // 远程路径 → 本地 dataURL，供预览用
   var siteCss = null;
 
@@ -219,8 +220,13 @@
     $("editor").className = "show";
     applyKind(kind);
     pickDefaultKindState();
-    maybeRestoreDraft();
-    if (pendingEdit) { var ep = pendingEdit; pendingEdit = null; loadFile(ep); }
+    if (pendingEdit) {
+      var ep = pendingEdit;
+      pendingEdit = null;
+      loadFile(ep);
+    } else {
+      maybeRestoreDraft();
+    }
   }
 
   $("gateBtn").onclick = function(){
@@ -286,7 +292,7 @@
     }).then(function(j){
       if (j && j.ok) {
         if (j.warning && window.console) console.warn(j.warning);
-        ok(j.url);
+        ok(j.url, j.warning);
       } else fail((j && j.error) || "上传失败");
     }).catch(function(e){ if (e.message !== "auth") fail("网络错误"); });
   }
@@ -310,10 +316,10 @@
       $("coverImg").src = dataUrl;
       $("coverThumb").style.display = "block";
       compress(dataUrl, 2048, 0.88, function(small){
-        upload(small, function(url){
+        upload(small, function(url, warn){
           coverPath = url;
           coverUploading = false;
-          $("coverName").textContent = "";
+          $("coverName").textContent = warn || "";
         }, function(err){
           coverPath = "";
           coverUploading = false;
@@ -356,11 +362,21 @@
     setMsg(msg, "上传中…", "");
 
     function next(){
-      if (i >= files.length) { uploading = 0; setMsg(msg, "图片已插入", "ok"); return; }
+      if (i >= files.length) {
+        uploading = 0;
+        if (lastImageWarning) {
+          setMsg(msg, lastImageWarning, "err");
+          lastImageWarning = "";
+        } else {
+          setMsg(msg, "图片已插入", "ok");
+        }
+        return;
+      }
       var f = files[i++];
       readFile(f, function(dataUrl){
         compress(dataUrl, 2048, 0.88, function(small){
-          upload(small, function(url){
+          upload(small, function(url, warn){
+            if (warn) lastImageWarning = warn;
             imageMap[url] = small;
             insertText(url);
             next();
@@ -414,6 +430,8 @@
   function draftKey(){ return "casblog_draft_" + kind; }
 
   function saveDraft(){
+    // 编辑已发布内容时不写"新内容草稿"，否则下次写新文章会恢复出旧文
+    if (editing) return;
     try {
       var payload = {
         title: $("title").value,
@@ -432,6 +450,10 @@
   }
 
   function clearDraft(){
+    if (draftTimer) {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+    }
     try { localStorage.removeItem(draftKey()); } catch (e) {}
   }
 
