@@ -17,7 +17,7 @@
     <h2>{{ (time (printf "%s-01" $m)).Format "2006 年 1 月" }} <sup>{{ len (where $imgs "month" $m) }}</sup></h2>
     <div class="gallery-grid">
         {{- range where $imgs "month" $m }}
-        <a class="gallery-item" href="{{ printf "/images/%s" .name | relURL }}" target="_blank" rel="noopener">
+        <a class="gallery-item" href="{{ printf "/images/%s" .name | relURL }}">
             <img src="{{ printf "/images/%s" .name | relURL }}" alt="" loading="lazy">
         </a>
         {{- end }}

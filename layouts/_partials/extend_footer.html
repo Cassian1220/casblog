@@ -1,21 +1,30 @@
 {{- /* 正文图片点击放大：纯原生实现，不依赖任何第三方库 */ -}}
 <script>
     (function () {
-        if (!document.querySelector('.post-content') && !document.querySelector('.note-body') && !document.querySelector('.note-gallery') && !document.querySelector('.note-images')) return;
-        var imgs = document.querySelectorAll('.post-content img, .note-body img, .note-gallery img, .note-images img');
+        var scope = document.querySelector('.post-content, .note-body, .note-gallery, .gallery-grid');
+        if (!scope) return;
+        var imgs = document.querySelectorAll('.post-content img, .note-body img, .note-gallery img, .gallery-item img');
         if (!imgs.length) return;
 
         var box = document.createElement('div');
         box.className = 'lb-overlay';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-label', '图片放大');
+        box.setAttribute('tabindex', '-1');
         var big = document.createElement('img');
         big.alt = '';
         box.appendChild(big);
         document.body.appendChild(box);
 
+        var lastFocus = null;
+
         function close() {
             box.classList.remove('open');
             document.body.style.overflow = '';
             big.removeAttribute('src');
+            if (lastFocus && lastFocus.focus) lastFocus.focus();
+            lastFocus = null;
         }
 
         box.addEventListener('click', close);
@@ -26,9 +35,11 @@
         Array.prototype.forEach.call(imgs, function (img) {
             img.addEventListener('click', function (e) {
                 e.preventDefault();
+                lastFocus = img;
                 big.src = img.currentSrc || img.src;
                 box.classList.add('open');
                 document.body.style.overflow = 'hidden';
+                box.focus();
             });
         });
     })();

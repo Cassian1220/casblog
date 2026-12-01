@@ -1,7 +1,7 @@
 {
   "name": "casblog",
   "short_name": "casblog",
-  "description": "记录追求普世智慧的过程",
+  "description": "记录我想记录的一切",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1d1e20",

@@ -273,7 +273,10 @@
       if (r.status === 401) { authLost(); throw new Error("auth"); }
       return r.json();
     }).then(function(j){
-      if (j && j.ok) ok(j.url); else fail((j && j.error) || "上传失败");
+      if (j && j.ok) {
+        if (j.warning && window.console) console.warn(j.warning);
+        ok(j.url);
+      } else fail((j && j.error) || "上传失败");
     }).catch(function(e){ if (e.message !== "auth") fail("网络错误"); });
   }
 
@@ -507,6 +510,7 @@
     s = escHtml(s);
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img alt="$1" src="$2">');
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
     return s;

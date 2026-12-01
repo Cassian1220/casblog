@@ -405,6 +405,7 @@ async function handleUpload(request, env) {
       const day = nowCN().date;
       idx.list = idx.list.filter((x) => x && x.name !== name);
       idx.list.unshift({ name, date: day, month: day.slice(0, 7), hash });
+      let indexed = true;
       try {
         await putFile(
           env,
@@ -414,9 +415,13 @@ async function handleUpload(request, env) {
           idx.sha || undefined
         );
       } catch (e) {
-        // 索引写失败不影响图片本身
+        indexed = false;
       }
-      return json({ ok: true, url: `/images/${name}` });
+      return json({
+        ok: true,
+        url: `/images/${name}`,
+        ...(indexed ? {} : { warning: "图片已上传，但图库索引没记上" }),
+      });
     } catch (err) {
       lastErr = err;
       try {
