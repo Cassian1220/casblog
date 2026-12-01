@@ -76,6 +76,28 @@
     .shake{animation:none}
   }
 
+  /* 发布成功：对勾描边 */
+  .tick{width:1.05em;height:1.05em;vertical-align:-.15em;margin-right:.35em;
+    stroke:var(--ok);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:34;stroke-dashoffset:34;animation:tick-draw .28s ease forwards}
+  @keyframes tick-draw{to{stroke-dashoffset:0}}
+
+  /* 失败重试按钮 */
+  .retry-btn{margin-left:8px;padding:4px 10px;font-size:.8rem;border-radius:8px;
+    border:1px solid var(--danger);color:var(--danger);background:transparent}
+
+  /* 上传中的缩略图 */
+  .upload-preview{display:none;margin-top:8px}
+  .upload-preview.show{display:block}
+  .upload-preview img{width:40px;height:40px;object-fit:cover;border-radius:8px;
+    outline:2px solid var(--line);animation:thumb-in .2s ease}
+  @keyframes thumb-in{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+  @media (prefers-reduced-motion: reduce){
+    .tick{animation:none;stroke-dashoffset:0}
+    .upload-preview img{animation:none}
+  }
+
   /* 最近发布 */
   .recent-bar{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
   .recent-list{display:none;flex-direction:column;gap:6px;margin:8px 0 4px;
@@ -159,6 +181,7 @@
       <button id="imgBtn" type="button">插入图片</button>
       <button id="draftBtn" type="button" style="display:none">存为草稿</button>
     </div>
+    <div class="upload-preview" id="uploadPreview"></div>
 
     <div class="msg" id="msg"></div>
     <div class="sub" id="timeHint" style="margin-top:8px"></div>
@@ -203,6 +226,41 @@
     el.classList.remove("shake");
     void el.offsetWidth;
     el.classList.add("shake");
+  }
+
+  function escText(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // 发布成功：对勾描边 + 文案
+  function showSuccess(text){
+    msg.className = "msg ok";
+    msg.innerHTML = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>' + escText(text);
+  }
+
+  // 失败：文案 + 重试按钮
+  function showRetry(text, onClick){
+    setMsg(msg, text, "err");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "retry-btn";
+    b.textContent = "重试";
+    b.onclick = onClick;
+    msg.appendChild(b);
+  }
+
+  function showUploadThumb(src){
+    var box = $("uploadPreview");
+    if (!box) return;
+    box.innerHTML = '<img src="' + src + '" alt="">';
+    box.classList.add("show");
+  }
+
+  function hideUploadThumb(){
+    var box = $("uploadPreview");
+    if (!box) return;
+    box.classList.remove("show");
+    setTimeout(function(){ box.innerHTML = ""; }, 220);
   }
 
   /* ───────── 模式切换 ───────── */
@@ -395,6 +453,7 @@
     function next(){
       if (i >= files.length) {
         uploading = 0;
+        hideUploadThumb();
         if (lastImageWarning) {
           setMsg(msg, lastImageWarning, "err");
           lastImageWarning = "";
@@ -406,6 +465,7 @@
       var f = files[i++];
       readFile(f, function(dataUrl){
         compress(dataUrl, 2048, 0.88, function(small){
+          showUploadThumb(small);
           upload(small, function(url, warn){
             if (warn) lastImageWarning = warn;
             imageMap[url] = small;
@@ -796,7 +856,7 @@
     }).then(function(j){
       btn.disabled = false;
       if (j && j.ok) {
-        setMsg(msg, "已发布，正在回首页…", "ok");
+        showSuccess("已发布，正在回首页…");
         clearDraft();
         resetEditing();
         pickDefaultKindState();
@@ -806,7 +866,12 @@
       }
     }).catch(function(e){
       btn.disabled = false;
-      if (e.message !== "auth") setMsg(msg, "网络错误", "err");
+      if (e.message !== "auth") {
+        showRetry("网络错误", function(){
+          msg.innerHTML = "";
+          $("send").click();
+        });
+      }
     });
   };
 })();
