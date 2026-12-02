@@ -5,6 +5,7 @@ languageCode: "zh"
 defaultContentLanguage: "zh"
 enableRobotsTXT: true
 timeZone: "Asia/Shanghai"
+mainSections: ["posts"]
 params:
   ShowReadingTime: true
   ShowShareButtons: true

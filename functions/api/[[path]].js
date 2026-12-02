@@ -80,6 +80,59 @@ async function putFile(env, path, base64Content, message, sha) {
   return data;
 }
 
+/** 一次提交多个文件：用 Git Data API 拼一个 commit，只触发一次构建 */
+async function commitFiles(env, files, message) {
+  const branch = env.BRANCH || "main";
+  const api = `https://api.github.com/repos/${env.GITHUB_REPO}`;
+
+  const refRes = await fetch(`${api}/git/ref/heads/${branch}`, { headers: ghHeaders(env) });
+  if (!refRes.ok) throw new Error("读取分支失败");
+  const headSha = (await refRes.json()).object.sha;
+
+  const cRes = await fetch(`${api}/git/commits/${headSha}`, { headers: ghHeaders(env) });
+  if (!cRes.ok) throw new Error("读取提交失败");
+  const baseTree = (await cRes.json()).tree.sha;
+
+  const tree = [];
+  for (const f of files) {
+    const bRes = await fetch(`${api}/git/blobs`, {
+      method: "POST",
+      headers: ghHeaders(env),
+      body: JSON.stringify({ content: f.base64, encoding: "base64" }),
+    });
+    if (!bRes.ok) throw new Error("写入文件失败");
+    const blob = await bRes.json();
+    tree.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
+  }
+
+  const tRes = await fetch(`${api}/git/trees`, {
+    method: "POST",
+    headers: ghHeaders(env),
+    body: JSON.stringify({ base_tree: baseTree, tree }),
+  });
+  if (!tRes.ok) throw new Error("构建目录失败");
+  const newTree = (await tRes.json()).sha;
+
+  const ncRes = await fetch(`${api}/git/commits`, {
+    method: "POST",
+    headers: ghHeaders(env),
+    body: JSON.stringify({ message, tree: newTree, parents: [headSha] }),
+  });
+  if (!ncRes.ok) throw new Error("创建提交失败");
+  const newCommit = (await ncRes.json()).sha;
+
+  const uRes = await fetch(`${api}/git/refs/heads/${branch}`, {
+    method: "PATCH",
+    headers: ghHeaders(env),
+    body: JSON.stringify({ sha: newCommit, force: false }),
+  });
+  if (!uRes.ok) {
+    const d = await uRes.json().catch(() => ({}));
+    throw new Error(d.message || "更新分支失败");
+  }
+  return newCommit;
+}
+
 function makeSlug(input) {
   const raw = (input || "").trim().toLowerCase();
   const s = raw
@@ -415,29 +468,21 @@ async function handleUpload(request, env) {
 
   let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      await putFile(env, `static/images/${name}`, base64, `上传图片：${name}`);
+    const day = nowCN().date;
+    const rest = idx.list.filter((x) => x && x.name !== name);
+    const nextList = [{ name, date: day, month: day.slice(0, 7), hash }, ...rest];
 
-      const day = nowCN().date;
-      idx.list = idx.list.filter((x) => x && x.name !== name);
-      idx.list.unshift({ name, date: day, month: day.slice(0, 7), hash });
-      let indexed = true;
-      try {
-        await putFile(
-          env,
-          "data/images.json",
-          b64utf8(JSON.stringify(idx.list, null, 2) + "\n"),
-          `记录图片：${name}`,
-          idx.sha || undefined
-        );
-      } catch (e) {
-        indexed = false;
-      }
-      return json({
-        ok: true,
-        url: `/images/${name}`,
-        ...(indexed ? {} : { warning: "图片已上传，但图库索引没记上" }),
-      });
+    try {
+      // 图片本体和索引一起提交，只触发一次 Pages 构建
+      await commitFiles(
+        env,
+        [
+          { path: `static/images/${name}`, base64 },
+          { path: "data/images.json", base64: b64utf8(JSON.stringify(nextList, null, 2) + "\n") },
+        ],
+        `上传图片：${name}`
+      );
+      return json({ ok: true, url: `/images/${name}` });
     } catch (err) {
       lastErr = err;
       try {
