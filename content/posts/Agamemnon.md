@@ -4,9 +4,6 @@ date: 2026-11-29T19:16:00+08:00
 draft: false
 tags:
   - 随笔
-cover:
-  image: /images/img-002.jpg
-  alt: "阿伽门农"
 ---
 天气也会发脾气，就像今天。
 
