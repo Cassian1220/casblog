@@ -484,7 +484,9 @@
             next();
           }, function(err){
             uploading = 0;
-            setMsg(msg, err, "err");
+            hideUploadThumb();
+            var rest = files.length - i;
+            setMsg(msg, err + (rest > 0 ? "（还剩 " + rest + " 张没传）" : ""), "err");
           });
         });
       });
@@ -626,7 +628,10 @@
           b.type = "button";
           b.className = "recent-item";
           b.textContent = f.name.replace(/\.md$/, "");
-          b.onclick = function(){ loadFile(f.path); };
+          b.onclick = function(){
+            if (editing && !confirm("当前正在编辑另一篇，切换会丢掉还没保存的修改，继续吗？")) return;
+            loadFile(f.path);
+          };
           box.appendChild(b);
         });
         if (!j.files.length) box.textContent = "还没有内容";
@@ -674,14 +679,19 @@
       method: "POST",
       headers: { "content-type": "application/json", "x-admin-password": pwd },
       body: JSON.stringify({ path: editing.path, sha: editing.sha })
-    }).then(function(r){ return r.json(); }).then(function(j){
+    }).then(function(r){
+      if (r.status === 401) { authLost(); throw new Error("auth"); }
+      return r.json();
+    }).then(function(j){
       if (j && j.ok) {
         setMsg(msg, "已删除，1-2 分钟后线上消失", "ok");
         resetEditing();
       } else {
         setMsg(msg, (j && j.error) || "删除失败", "err");
       }
-    }).catch(function(){ setMsg(msg, "网络错误", "err"); });
+    }).catch(function(e){
+      if (e.message !== "auth") setMsg(msg, "网络错误", "err");
+    });
   };
 
   /* ───────── 预览（仅长文） ───────── */
@@ -695,15 +705,25 @@
   }
 
   function escHtml(s){
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
   function mdInline(s){
     s = escHtml(s);
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img alt="$1" src="$2">');
-    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
+      if (/^\s*(javascript|data):/i.test(src)) return m;
+      return '<img alt="' + alt + '" src="' + src + '">';
+    });
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, text, href) {
+      if (/^\s*(javascript|data):/i.test(href)) return m;
+      return '<a href="' + href + '">' + text + '</a>';
+    });
     return s;
   }
   function mdRender(src){
@@ -873,6 +893,10 @@
         pickDefaultKindState();
         setTimeout(function(){ location.href = "/"; }, 1000);
       } else {
+        if (j && j.conflict && j.sha && editing) {
+          // 服务器把最新 sha 带回来了，更新一下就能直接重试，内容不用重载
+          editing.sha = j.sha;
+        }
         setMsg(msg, (j && j.error) || "提交失败", "err");
       }
     }).catch(function(e){

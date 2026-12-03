@@ -6,19 +6,26 @@
 </header>
 
 {{- $imgs := site.Data.images }}
-{{- $pages := where site.RegularPages "Type" "in" (slice "posts" "notes") }}
+{{- /* 按 Section 过滤：说说页 front matter 是 type: note，用 Type 会匹配不到 */ -}}
+{{- $pages := where site.RegularPages "Section" "in" (slice "posts" "notes") }}
 {{- $used := slice }}
 {{- range $pages }}
-    {{- range findRE `img-\d+\.jpg` .RawContent }}{{ $used = $used | append . }}{{ end }}
+    {{- range findRE `(?i)img-[0-9a-z]+\.(?:jpg|jpeg|png|webp|gif)` .RawContent }}
+        {{- $used = $used | append (lower .) }}
+    {{- end }}
     {{- with .Params.cover }}
-        {{- with .image }}{{ $used = $used | append (path.Base .) }}{{ end }}
+        {{- if reflect.IsMap . }}
+            {{- with .image }}{{ $used = $used | append (lower (path.Base .)) }}{{ end }}
+        {{- else }}
+            {{- $used = $used | append (lower (path.Base .)) }}
+        {{- end }}
     {{- end }}
 {{- end }}
 {{- $used = $used | uniq }}
 
 {{- $shown := slice }}
 {{- range $imgs }}
-    {{- if in $used .name }}{{ $shown = $shown | append . }}{{ end }}
+    {{- if in $used (lower .name) }}{{ $shown = $shown | append . }}{{ end }}
 {{- end }}
 
 {{- if $shown }}

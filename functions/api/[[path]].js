@@ -142,6 +142,39 @@ function makeSlug(input) {
   return s || nowCN().time;
 }
 
+/** 统一处理发布失败：区分「编辑冲突」「新建重名」「其他错误」 */
+async function publishError(env, err, isEdit, editPath) {
+  const conflict = isEdit && (err.status === 409 || err.status === 422);
+
+  if (conflict) {
+    // 把服务器上的最新 sha 带回去，前端更新后可以直接重试，不用重载丢内容
+    let latestSha = null;
+    try {
+      const r = await fetch(
+        `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${editPath}`,
+        { headers: ghHeaders(env) }
+      );
+      if (r.ok) latestSha = (await r.json()).sha;
+    } catch (e) {
+      // 取不到就只给提示
+    }
+    return json(
+      {
+        error: "这篇在别处改过。已同步最新版本号，你的内容还在，再点一次保存即可",
+        conflict: true,
+        sha: latestSha,
+      },
+      409
+    );
+  }
+
+  if (!isEdit && err.status === 422) {
+    return json({ error: "文件名已存在，换一个 URL 名称试试", dup: true }, 422);
+  }
+
+  return json({ error: `提交失败：${err.message}` }, 502);
+}
+
 async function handlePublish(request, env) {
   const auth = await checkAuth(request, env);
   if (!auth.ok) return auth.res;
@@ -222,14 +255,7 @@ async function handlePublish(request, env) {
         isEdit ? editSha : undefined
       );
     } catch (err) {
-      const conflict = err.status === 409 || err.status === 422;
-      return json(
-        {
-          error: conflict ? "这篇在别处改过，你编辑器里的内容没有丢" : `提交失败：${err.message}`,
-          conflict,
-        },
-        conflict ? 409 : 502
-      );
+      return publishError(env, err, isEdit, editPath);
     }
 
     const slug = target.split("/").pop().replace(/\.md$/, "");
@@ -275,14 +301,7 @@ async function handlePublish(request, env) {
       isEdit ? editSha : undefined
     );
   } catch (err) {
-    const conflict = err.status === 409 || err.status === 422;
-    return json(
-      {
-        error: conflict ? "这篇在别处改过，你编辑器里的内容没有丢" : `提交失败：${err.message}`,
-        conflict,
-      },
-      conflict ? 409 : 502
-    );
+    return publishError(env, err, isEdit, editPath);
   }
 
   const slugOut = target.split("/").pop().replace(/\.md$/, "");
@@ -402,19 +421,22 @@ async function handleRead(request, env) {
 
 /** 把新图记入 data/images.json，供图库页按月展示 */
 async function loadIndex(env) {
+  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/data/images.json`, {
+    headers: ghHeaders(env),
+  });
+  // 只有「文件真不存在」才按空处理；其他失败必须中止，
+  // 否则会用空索引覆盖历史记录。
+  if (res.status === 404) return { list: [], sha: null };
+  if (!res.ok) throw new Error(`读取图库索引失败（${res.status}）`);
+
+  const d = await res.json();
+  let list = [];
   try {
-    const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/data/images.json`, {
-      headers: ghHeaders(env),
-    });
-    if (res.ok) {
-      const d = await res.json();
-      const list = JSON.parse(b64decodeUtf8(d.content));
-      return { list: Array.isArray(list) ? list : [], sha: d.sha };
-    }
+    list = JSON.parse(b64decodeUtf8(d.content));
   } catch (e) {
-    // 索引读不到时按空处理，图片照常上传
+    list = [];
   }
-  return { list: [], sha: null };
+  return { list: Array.isArray(list) ? list : [], sha: d.sha };
 }
 
 async function sha256Hex(b64) {
@@ -453,7 +475,12 @@ async function handleUpload(request, env) {
 
   // 同一张图传过就复用，不再占一份空间
   const hash = await sha256Hex(base64);
-  const idx = await loadIndex(env);
+  let idx;
+  try {
+    idx = await loadIndex(env);
+  } catch (e) {
+    return json({ error: e.message }, 502);
+  }
   const hit = idx.list.find((x) => x && x.hash === hash);
   if (hit) {
     return json({ ok: true, url: `/images/${hit.name}`, reused: true });
@@ -468,8 +495,16 @@ async function handleUpload(request, env) {
 
   let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt++) {
+    // 每次尝试都重读索引，避免用陈旧数据覆盖别人刚写入的条目
+    let cur = idx;
+    try {
+      cur = await loadIndex(env);
+    } catch (e) {
+      cur = idx;
+    }
+
     const day = nowCN().date;
-    const rest = idx.list.filter((x) => x && x.name !== name);
+    const rest = cur.list.filter((x) => x && x.name !== name);
     const nextList = [{ name, date: day, month: day.slice(0, 7), hash }, ...rest];
 
     try {
