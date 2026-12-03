@@ -15,9 +15,9 @@
     {{- end }}
     {{- with .Params.cover }}
         {{- if reflect.IsMap . }}
-            {{- with .image }}{{ $used = $used | append (lower (path.Base .)) }}{{ end }}
+            {{- with .image }}{{ $used = $used | append (lower (path.Base (replaceRE `\?.*$` "" .))) }}{{ end }}
         {{- else }}
-            {{- $used = $used | append (lower (path.Base .)) }}
+            {{- $used = $used | append (lower (path.Base (replaceRE `\?.*$` "" .))) }}
         {{- end }}
     {{- end }}
 {{- end }}
