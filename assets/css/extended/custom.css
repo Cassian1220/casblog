@@ -1,3 +1,7 @@
+html {
+    scrollbar-gutter: stable;
+}
+
 /* ===========================================================
    首页个人卡片
    只调排版与层次，不改配色体系，深浅色模式都跟着主题变量走
@@ -45,12 +49,6 @@
     transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
-.profile .button:hover {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--theme);
-}
-
 /* 社交图标：压暗一点，和按钮拉开主次，悬停再亮起来 */
 .profile .social-icons {
     margin-top: 0.35rem;
@@ -59,10 +57,6 @@
 .profile .social-icons a {
     opacity: 0.7;
     transition: opacity 0.18s ease;
-}
-
-.profile .social-icons a:hover {
-    opacity: 1;
 }
 
 /* 主题默认给标签页的条目隐藏封面（.tag-entry .entry-cover{display:none}），
@@ -166,16 +160,20 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: none;
+    display: flex;
     align-items: center;
     justify-content: center;
     padding: 14px;
     background: rgba(0, 0, 0, 0.92);
     cursor: zoom-out;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .lb-overlay.open {
-    display: flex;
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .lb-overlay img {
@@ -195,8 +193,10 @@
     border-bottom: 1px dotted var(--tertiary);
 }
 
-.section-extra:hover {
-    color: var(--primary);
+@media (hover: hover) {
+    .section-extra:hover {
+        color: var(--primary);
+    }
 }
 
 /* 内容页底部编辑入口 */
@@ -214,8 +214,10 @@
     border-bottom: 1px dotted var(--tertiary);
 }
 
-.edit-link a:hover {
-    color: var(--primary);
+@media (hover: hover) {
+    .edit-link a:hover {
+        color: var(--primary);
+    }
 }
 
 .edit-link-inline {
@@ -259,11 +261,6 @@
     object-fit: cover;
     border-radius: 8px;
     display: block;
-    transition: opacity 0.15s ease;
-}
-
-.gallery-item:hover img {
-    opacity: 0.85;
 }
 
 /* ===========================================================
@@ -286,8 +283,10 @@
     transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.note-card:hover {
-    border-color: var(--tertiary);
+@media (hover: hover) {
+    .note-card:hover {
+        border-color: var(--tertiary);
+    }
 }
 
 /* 整张卡片可点，图片区单独抬高一层以便点击放大 */
@@ -418,10 +417,12 @@
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.terms-tags a:hover {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--theme);
+@media (hover: hover) {
+    .terms-tags a:hover {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--theme);
+    }
 }
 
 .terms-tags sup {
@@ -524,17 +525,17 @@
     }
 }
 
-/* 卡片悬停：轻微上浮 + 很淡的阴影 */
+/* 卡片悬停：上浮。用 transform 而不是阴影——深色模式下阴影看不见，且不触发重绘 */
 @media (hover: hover) {
     .post-entry:hover,
     .note-card:hover {
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+        transform: translateY(-2px);
     }
 }
 
 .post-entry,
 .note-card {
-    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* 封面图：悬停轻微放大，需要容器裁切 */
@@ -544,7 +545,7 @@
 }
 
 .entry-cover img {
-    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @media (hover: hover) {
@@ -560,7 +561,7 @@
 }
 
 .gallery-item img {
-    transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.15s ease;
+    transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @media (hover: hover) {
@@ -587,7 +588,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .profile_inner > * {
-        animation: fade-up 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+        animation: fade-up 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
     }
 
     .profile_inner > *:nth-child(1) { animation-delay: 0.04s; }
@@ -597,31 +598,22 @@
     .profile_inner > *:nth-child(5) { animation-delay: 0.28s; }
 
     .recent-posts {
-        animation: fade-up 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.30s both;
+        animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) 0.24s both;
     }
 }
 
-/* 头像：悬停轻微放大 */
-.profile img {
-    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .profile img:hover {
-        transform: scale(1.035);
-    }
-}
-
-/* 按钮：悬停上浮 + 很淡的阴影，按下有回弹 */
+/* 按钮：悬停反色 + 上浮，按下有回弹 */
 .profile .button {
     transition: background-color 0.18s ease, color 0.18s ease,
-        border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+        border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @media (hover: hover) {
     .profile .button:hover {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--theme);
         transform: translateY(-1px);
-        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.09);
     }
 }
 
@@ -631,11 +623,12 @@
 
 /* 社交图标：悬停上浮 */
 .profile .social-icons a {
-    transition: opacity 0.18s ease, transform 0.18s ease;
+    transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @media (hover: hover) {
     .profile .social-icons a:hover {
+        opacity: 1;
         transform: translateY(-1px);
     }
 }
@@ -708,8 +701,10 @@
     transition: color 0.15s ease;
 }
 
-.recent-link:hover .recent-title {
-    color: var(--secondary);
+@media (hover: hover) {
+    .recent-link:hover .recent-title {
+        color: var(--secondary);
+    }
 }
 
 .recent-meta {
@@ -737,5 +732,19 @@
 
     .recent-meta {
         white-space: normal;
+    }
+}
+
+/* ===========================================================
+   减弱动态效果的全局兜底：所有过渡/动画立即结束
+   =========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
     }
 }
