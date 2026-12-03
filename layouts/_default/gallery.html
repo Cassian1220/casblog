@@ -33,7 +33,8 @@
 {{- range $shown }}
     {{- if not (in $months .month) }}{{ $months = $months | append .month }}{{ end }}
 {{- end }}
-{{- /* 月份倒序：最新的月份在最上面 */ -}}
+{{- /* 月份倒序：先升序排一次，再从后往前取，不依赖数据文件的顺序 */ -}}
+{{- $months = sort $months }}
 {{- $count := len $months }}
 {{- range $i := seq 0 (sub $count 1) }}
 {{- $m := index $months (sub (sub $count 1) $i) }}
