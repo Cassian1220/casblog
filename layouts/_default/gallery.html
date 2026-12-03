@@ -33,8 +33,10 @@
 {{- range $shown }}
     {{- if not (in $months .month) }}{{ $months = $months | append .month }}{{ end }}
 {{- end }}
-{{- range $months }}
-{{- $m := . }}
+{{- /* 月份倒序：最新的月份在最上面 */ -}}
+{{- $count := len $months }}
+{{- range $i := seq 0 (sub $count 1) }}
+{{- $m := index $months (sub (sub $count 1) $i) }}
 <section class="gallery-month">
     <h2>{{ (time (printf "%s-01" $m)).Format "2006 年 1 月" }} <sup>{{ len (where $shown "month" $m) }}</sup></h2>
     <div class="gallery-grid">
