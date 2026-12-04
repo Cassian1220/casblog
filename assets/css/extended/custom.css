@@ -617,7 +617,11 @@ html {
     }
 }
 
+/* 按下时反色 + 微缩：触屏没有 hover，靠这个给出「按到了」的反馈 */
 .profile .button:active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--theme);
     transform: translateY(0) scale(0.985);
 }
 
