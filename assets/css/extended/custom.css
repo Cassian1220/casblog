@@ -297,7 +297,7 @@ html {
     margin: 0 -0.6rem;
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--tertiary);
     border-radius: 0;
     transition: background-color 0.15s ease;
 }
