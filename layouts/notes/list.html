@@ -1,8 +1,11 @@
-{{- /* 说说：时间线卡片流，按时间倒序 */ -}}
+{{- /* 说说：平铺时间线（X / 微博风格），按时间倒序 */ -}}
 {{- define "main" }}
 
 <header class="page-header">
     <h1>{{ .Title }}</h1>
+    <div class="section-meta">
+        <span class="section-count">共 {{ len .Pages }} 条</span>
+    </div>
     {{- with .Content }}
     <div class="post-description">{{ . }}</div>
     {{- end }}
@@ -14,9 +17,13 @@
 <div class="note-timeline">
     {{- range $paginator.Pages }}
     <article class="note-card">
-        <div class="note-meta">
-            <time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
+        <div class="note-head">
+            <img class="note-avatar" src="{{ "/images/avatar.jpg" | relURL }}" alt="" width="26" height="26" loading="lazy">
+            <span class="note-author">Cassian</span>
+            <span class="note-dot">·</span>
+            <time class="note-time" datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
             {{- with .Params.tags }}
+            <span class="note-dot">·</span>
             <span class="note-tags">{{ delimit . " · " }}</span>
             {{- end }}
         </div>

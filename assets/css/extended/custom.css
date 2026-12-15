@@ -183,6 +183,24 @@ html {
     touch-action: pinch-zoom;
 }
 
+/* 列表页的数量总览 */
+.section-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.35rem;
+}
+
+.section-count {
+    font-size: 0.78rem;
+    color: var(--secondary);
+}
+
+.section-meta .section-extra {
+    margin-top: 0;
+}
+
 /* 列表页标题旁的小入口 */
 .section-extra {
     display: inline-block;
@@ -264,29 +282,34 @@ html {
 }
 
 /* ===========================================================
-   说说：时间线卡片
+   说说：平铺时间线（X / 微博风格）
    =========================================================== */
 
 .note-timeline {
-    max-width: var(--main-width);
+    max-width: 640px;
     margin: 0 auto 2rem;
     padding-bottom: 0;
 }
 
 .note-card {
     position: relative;
-    padding: 1.1rem 1.15rem;
-    margin-bottom: 1rem;
-    background: var(--entry);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    padding: 1.3rem 0.6rem;
+    margin: 0 -0.6rem;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    transition: background-color 0.15s ease;
 }
 
 @media (hover: hover) {
     .note-card:hover {
-        border-color: var(--tertiary);
+        background: var(--entry);
     }
+}
+
+.note-card:last-child {
+    border-bottom: none;
 }
 
 /* 整张卡片可点，图片区单独抬高一层以便点击放大 */
@@ -302,27 +325,49 @@ html {
     z-index: 2;
 }
 
-.note-card:last-child {
-    border-bottom: 1px solid var(--border);
+.note-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.55rem;
 }
 
-.note-meta {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-bottom: 0.5rem;
-    font-size: 0.78rem;
+.note-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+}
+
+.note-author {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.note-dot {
+    color: var(--tertiary);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.note-time {
+    font-size: 0.76rem;
     color: var(--secondary);
 }
 
 .note-tags {
-    opacity: 0.8;
+    font-size: 0.76rem;
+    color: var(--secondary);
+    opacity: 0.85;
 }
 
 .note-title {
-    margin: 0 0 0.4rem;
-    font-size: 1.05rem;
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
     line-height: 1.5;
 }
 
@@ -336,7 +381,11 @@ html {
 }
 
 .note-body p {
-    margin: 0.6em 0;
+    margin: 0.5em 0;
+}
+
+.note-body p:first-child {
+    margin-top: 0;
 }
 
 /* 说说正文里的图统一由下方滑动区展示，这里隐藏避免重复
@@ -527,14 +576,12 @@ html {
 
 /* 卡片悬停：上浮。用 transform 而不是阴影——深色模式下阴影看不见，且不触发重绘 */
 @media (hover: hover) {
-    .post-entry:hover,
-    .note-card:hover {
+    .post-entry:hover {
         transform: translateY(-2px);
     }
 }
 
-.post-entry,
-.note-card {
+.post-entry {
     transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 

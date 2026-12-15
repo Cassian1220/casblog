@@ -23,7 +23,10 @@
     {{- end }}
   </h1>
   {{- if eq .Section "posts" }}
-  <a class="section-extra" href="{{ "/archives/" | relURL }}">按时间归档 →</a>
+  <div class="section-meta">
+      <span class="section-count">共 {{ len .Pages }} 篇</span>
+      <a class="section-extra" href="{{ "/archives/" | relURL }}">按时间归档 →</a>
+  </div>
   {{- end }}
   {{- if .Description }}
   <div class="post-description">
