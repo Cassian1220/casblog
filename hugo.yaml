@@ -12,7 +12,7 @@ params:
   ShowPostNavLinks: true
   ShowBreadCrumbs: true
   ShowCodeCopyButtons: true
-  author: cassian
+  author: Cassian
   defaultTheme: auto
   description: "记录我想记录的一切"
 

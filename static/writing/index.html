@@ -308,6 +308,7 @@
     if (kind === k) return;
     if ($("body").value.trim() && !confirm("切换会清空当前内容（草稿会按类型自动保存），继续吗？")) return;
     saveDraft();
+    if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
     resetEditing();
     applyKind(k);
     pickDefaultKindState();
@@ -546,6 +547,13 @@
   /* ───────── 本地草稿：防止切应用/误触丢内容 ───────── */
   function draftKey(){ return "casblog_draft_" + kind; }
 
+  function syncDraftBtn(){
+    var b = $("draftBtn");
+    if (!b) return;
+    b.textContent = isDraft ? "草稿：开" : "存为草稿";
+    b.style.fontWeight = isDraft ? "600" : "400";
+  }
+
   function saveDraft(){
     // 编辑已发布内容时不写"新内容草稿"，否则下次写新文章会恢复出旧文
     if (editing) return;
@@ -556,6 +564,7 @@
         body: $("body").value,
         slug: $("slug").value,
         cover: coverPath,
+        draft: isDraft,
         ts: Date.now()
       };
       if (!payload.body.trim() && !payload.title.trim()) {
@@ -597,6 +606,8 @@
         $("coverImg").src = d.cover;
         $("coverThumb").style.display = "block";
       }
+      isDraft = d.draft === true;
+      syncDraftBtn();
     } catch (e) {}
   }
 
@@ -621,6 +632,7 @@
     $("send").textContent = "发布";
     $("editHint").textContent = "";
     $("recentList").style.display = "none";
+    syncDraftBtn();
   }
 
   $("recentBtn").onclick = function(){
@@ -662,6 +674,11 @@
         if (!j || !j.ok) { setMsg(msg, (j && j.error) || "读取失败", "err"); return; }
         var p = parseFront(j.text);
         var isNote = path.indexOf("content/notes/") === 0;
+        coverPath = "";
+        coverPreviewSrc = "";
+        lastImageWarning = "";
+        $("coverImg").src = "";
+        $("coverThumb").style.display = "none";
         applyKind(isNote ? "note" : "post");
 
         $("title").value = fmGet(p.fm, "title");
@@ -674,7 +691,10 @@
           coverPath = fmCover(p.fm);
           if (coverPath) { $("coverImg").src = coverPath; $("coverThumb").style.display = "block"; }
           isDraft = fmGet(p.fm, "draft") === "true";
+        } else {
+          isDraft = false;
         }
+        syncDraftBtn();
         editing = { path: j.path, sha: j.sha };
         $("send").textContent = "保存修改";
         $("editHint").textContent = "编辑中：" + j.path.split("/").pop();
@@ -839,8 +859,7 @@
   /* ───────── 发布 ───────── */
   $("draftBtn").onclick = function(){
     isDraft = !isDraft;
-    this.textContent = isDraft ? "草稿：开" : "存为草稿";
-    this.style.fontWeight = isDraft ? "600" : "400";
+    syncDraftBtn();
   };
 
   $("send").onclick = function(){
@@ -863,7 +882,7 @@
         path: editing.path,
         sha: editing.sha,
         title: title,
-        tags: isPost ? $("tags").value : "",
+        tags: $("tags").value,
         body: body,
         date: editDate
       };

@@ -5,11 +5,17 @@
     <header class="post-header">
         {{- if .Title }}
         <h1 class="post-title">{{ .Title }}</h1>
+        {{- else }}
+        <h1 class="sr-only">说说</h1>
         {{- end }}
-        <div class="post-meta">
-            <time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
+        <div class="note-head">
+            <img class="note-avatar" src="{{ "/images/avatar.jpg" | relURL }}" alt="" width="26" height="26" loading="lazy">
+            <span class="note-author">Cassian</span>
+            <span class="note-dot">·</span>
+            <time class="note-time" datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
             {{- with .Params.tags }}
-            <span>&nbsp;·&nbsp;{{ delimit . " · " }}</span>
+            <span class="note-dot">·</span>
+            <span class="note-tags">{{ delimit . " · " }}</span>
             {{- end }}
         </div>
     </header>
@@ -34,7 +40,7 @@
     <footer class="post-footer">
         <a href="{{ "/notes/" | relURL }}">← 全部说说</a>
         {{- if .File }}
-        <a class="edit-link-inline" href="{{ printf "/writing/note/?edit=%s" (urlquery (printf "content/%s" .File.Path)) | relURL }}">编辑这条</a>
+        <a class="edit-link-inline" href="{{ printf "/writing/?type=note&edit=%s" (urlquery (printf "content/%s" .File.Path)) | relURL }}">编辑这条</a>
         {{- end }}
     </footer>
 </article>

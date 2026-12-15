@@ -8,7 +8,7 @@
 {{- $s -}}
 {{- else -}}
 {{- $head := truncate 110 $s -}}
-{{- $head = replaceRE `…$` "" $head -}}
+{{- $head = replaceRE `(\.\.\.|…)$` "" $head -}}
 {{- $cut := replaceRE `[^。！？!?]*$` "" $head -}}
 {{- $out := $head -}}
 {{- if ge (strings.RuneCount $cut) 40 -}}

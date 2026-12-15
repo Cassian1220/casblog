@@ -7,6 +7,18 @@ html {
    只调排版与层次，不改配色体系，深浅色模式都跟着主题变量走
    =========================================================== */
 
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 .profile .profile_inner {
     gap: 1.15rem;
 }
@@ -297,14 +309,14 @@ html {
     margin: 0 -0.6rem;
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--tertiary);
+    border-bottom: 2px solid var(--tertiary);
     border-radius: 0;
     transition: background-color 0.15s ease;
 }
 
 @media (hover: hover) {
     .note-card:hover {
-        background: var(--entry);
+        background: var(--code-bg);
     }
 }
 
