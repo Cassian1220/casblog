@@ -34,30 +34,12 @@
   {{- partial "toc.html" . }}
   {{- end }}
 
-  {{- if eq .Section "posts" }}
-  {{- $content := .Content -}}
-  {{- $imgs := findRE `<img[^>]*>` $content -}}
-  {{- $body := replaceRE `<img[^>]*>` "" $content -}}
-  {{- if $body }}
-  <div class="post-content md-content">
-    {{- if not (.Param "disableAnchoredHeadings") }}
-    {{- partial "anchored_headings.html" $body -}}
-    {{- else }}{{ $body | safeHTML }}{{ end }}
-  </div>
-  {{- end }}
-  {{- with $imgs }}
-  <div class="note-gallery post-gallery">
-    {{- range . }}{{ . | safeHTML }}{{ end }}
-  </div>
-  {{- end }}
-  {{- else }}
   {{- if .Content }}
-  <div class="post-content md-content">
+  <div class="post-content md-content"{{ if eq .Section "posts" }} data-post-gallery="1"{{ end }}>
     {{- if not (.Param "disableAnchoredHeadings") }}
     {{- partial "anchored_headings.html" .Content -}}
     {{- else }}{{ .Content }}{{ end }}
   </div>
-  {{- end }}
   {{- end }}
 
   {{- partial "extend_post_content.html" . }}

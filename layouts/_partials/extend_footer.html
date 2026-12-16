@@ -1,3 +1,64 @@
+{{- /* 文章末尾连续图片：自动收成横向滑动区；中间被文字隔开的图片保持竖排 */ -}}
+<script>
+    (function () {
+        var root = document.querySelector('.post-content[data-post-gallery]');
+        if (!root) return;
+
+        function isImg(n) {
+            return n && n.nodeType === 1 && n.tagName.toLowerCase() === 'img';
+        }
+
+        var tail = [];
+        var node = root.lastChild;
+
+        while (node) {
+            if (node.nodeType === 3) {
+                if (node.nodeValue.trim() === '') { node = node.previousSibling; continue; }
+                break;
+            }
+            if (node.nodeType !== 1 || node.tagName.toLowerCase() !== 'p') break;
+
+            // 从段落末尾往前找连续的图片
+            var cur = node.lastChild;
+            while (cur) {
+                if (cur.nodeType === 3) {
+                    if (cur.nodeValue.trim() === '') { cur = cur.previousSibling; continue; }
+                    break;
+                }
+                if (isImg(cur)) { cur = cur.previousSibling; continue; }
+                break;
+            }
+
+            // cur 之后只能是图片或空白
+            var collected = [];
+            var t = cur ? cur.nextSibling : node.firstChild;
+            while (t) {
+                if (isImg(t)) collected.push(t);
+                else if (t.nodeType === 3 && t.nodeValue.trim() === '') { /* skip */ }
+                else { collected = []; break; }
+                t = t.nextSibling;
+            }
+            if (!collected.length) break;
+
+            tail = collected.concat(tail);
+            node = node.previousSibling;
+            // 段落里图片前面还有文字：这一组到此为止，更早的图片属于正文中间
+            if (cur !== null) break;
+        }
+
+        if (tail.length < 2) return;
+
+        var gallery = document.createElement('div');
+        gallery.className = 'note-gallery post-gallery';
+        tail.forEach(function (img) { gallery.appendChild(img); });
+        root.parentNode.insertBefore(gallery, root.nextSibling);
+
+        // 清掉因移走图片而变空的段落
+        Array.prototype.slice.call(root.querySelectorAll('p')).forEach(function (p) {
+            if (!p.textContent.trim() && !p.querySelector('img')) p.parentNode.removeChild(p);
+        });
+    })();
+</script>
 {{- /* 正文图片点击放大：纯原生实现，不依赖任何第三方库 */ -}}
 <script>
     (function () {
